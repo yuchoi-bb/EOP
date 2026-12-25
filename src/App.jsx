@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Btn, Icon, IconBtn, Note, Spinner } from './components/ui';
 import Settings, { Account } from './components/Settings';
+import InstallCard from './components/InstallCard';
 import DocsImport from './components/DocsImport';
 import WeakDrill from './components/WeakDrill';
 import Audiobook from './components/Audiobook';
@@ -78,6 +79,7 @@ export default function App() {
           {tab === 'home' && cloudConfigured && (mode === 'local' || localPending) && <div className="rounded-2xl border border-line bg-white p-4"><Account /></div>}
         </div>
         <main>
+          {tab === 'home' && <InstallCard />}
           {tab === 'home' && <Home bus={bus} onRoutine={routine} onOpen={openIt} saved={!!loadRoutine()} />}
           {tab === 'routine' && bus && <Bus />}
           {tab === 'routine' && !bus && <Routine types={types} onStart={() => setTypes(null)} onExit={() => go('home')} />}
