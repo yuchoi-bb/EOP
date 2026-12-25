@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Noto Sans KR', 'Pretendard', Roboto, system-ui, sans-serif;
+  --font-serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --color-board: #1c4438;
+  --color-board-deep: #143229;
+  --color-board-mid: #2f6b57;
+  --color-board-soft: #e2ebe2;
+  --color-paper: #f3f5ef;
+  --color-line: #d5dccf;
+  --color-ink: #1b2822;
+  --color-sub: #56655c;
+  --color-chalk: #f6d55c;
+  --color-chalk-soft: #fbf0c4;
+  --color-pen: #c22f1c;
+  --color-pen-soft: #fbe6e1;
+  --color-good: #1a7446;
+  --color-good-soft: #d9eedf;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  html.large { font-size: 120%; }
+  body { @apply bg-paper font-sans text-ink antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--color-board-mid); outline-offset: 2px; }
+  input, textarea, select { @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-ink; }
+  input[type='checkbox'] { @apply size-5 w-5 accent-board; }
+}
+
+@layer utilities {
+  .safe-b { padding-bottom: env(safe-area-inset-bottom); }
+  .safe-t { padding-top: env(safe-area-inset-top); }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+}
+
+.stamp { border: 3px solid currentColor; border-radius: 999px; transform: rotate(-9deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .stamp-in { animation: stamp 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  @keyframes stamp { from { transform: rotate(-9deg) scale(1.9); opacity: 0; } }
+}
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.drain { transform-origin: left; animation: drain linear forwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .shake { animation: shake 0.35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }
+}
