@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+// 배포 주소의 호스트만: -PappHost=my-opic.vercel.app
+def appHost = providers.gradleProperty('appHost').getOrElse('')
+if (!(appHost ==~ /[a-z0-9.-]+\.[a-z]+/)) throw new GradleException('-PappHost=배포주소(https:// 없이)가 필요합니다.')
+
+android {
+    namespace 'app.opic.coach'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.opic.coach'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        manifestPlaceholders = [appHost: appHost]
+        resValue 'string', 'asset_statements', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${appHost}\\"}}]"""
+    }
+    buildFeatures { resValues true }
+    signingConfigs {
+        // 서명 키는 저장소에 넣지 않는다. 환경 변수로만 받는다.
+        release {
+            storeFile file(System.getenv('OPIC_KEYSTORE') ?: 'missing.jks')
+            storePassword System.getenv('OPIC_KEYSTORE_PASSWORD')
+            keyAlias 'opic'
+            keyPassword System.getenv('OPIC_KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

@@ -1,0 +1,1 @@
+[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "android_app", "package_name": "app.opic.coach", "sha256_cert_fingerprints": ["87:05:4C:F3:23:CB:E3:CB:42:DF:44:66:7C:2A:7E:68:87:D0:58:13:30:BE:5A:0C:6A:B4:34:B7:EC:E5:71:02"] } }]

@@ -86,6 +86,21 @@ npx firebase-tools deploy --only hosting,firestore:rules --project 내-프로젝
 2. 메뉴(⋮) → **홈 화면에 추가 → 설치**를 누릅니다.
 3. 첫 녹음 때 마이크를 허용하고, 설정에 Gemini API Key를 넣습니다.
 
+### APK로 설치 (선택)
+
+`android/`는 배포한 웹앱을 Chrome으로 전체 화면 실행하는 TWA 프로젝트입니다. 웹앱을 다시 배포하면 APK를 새로 깔지 않아도 내용이 바뀝니다.
+JDK 21, Gradle 8.14, Android SDK 36이 필요하고, 서명 키는 환경 변수로만 넣습니다. **서명 키와 비밀번호는 저장소에 올리지 마세요.**
+
+```bash
+export OPIC_KEYSTORE=/경로/opic-release.jks OPIC_KEYSTORE_PASSWORD=비밀번호
+```
+
+```bash
+cd android && gradle :app:assembleRelease -PappHost=내-주소.vercel.app
+```
+
+`public/.well-known/assetlinks.json`의 지문이 서명 키와 맞고 배포 주소에서 열려야 주소창이 사라집니다. 키를 바꾸면 지문도 바꾸세요.
+
 ## 기록은 이렇게 셉니다
 
 | 활동 | 연습 횟수(N/20) | 출석 |
