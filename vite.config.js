@@ -37,7 +37,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg}'],
-        navigateFallbackDenylist: [/^\/__\//], // Firebase Auth 핸들러
+        navigateFallbackDenylist: [/^\/__\//, /\/apk\//], // Firebase Auth 핸들러, APK 다운로드
       },
     }),
   ],

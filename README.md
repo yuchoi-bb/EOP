@@ -56,7 +56,12 @@ cp .env.example .env
 Drive 권한은 로그인할 때가 아니라 문서를 가져올 때만 물어봅니다. 이 설정이 번거로우면 문서 내용을 복사해 **직접 붙여넣기**로 가져와도 됩니다.
 가져오기는 미리보기에서 고른 유형만 바꾸고, 연습 횟수와 점수는 그대로 둡니다.
 
-## 3. 배포 (둘 중 하나)
+## 3. 배포 (셋 중 하나)
+
+### GitHub Pages (현재 사용 중)
+
+저장소 **Settings → Pages → Source**를 **GitHub Actions**로 두면, 푸시할 때마다 `https://yuchoi-bb.github.io/EOP/`에 자동 배포됩니다.
+Firebase를 연결할 때는 `VITE_FIREBASE_*` 값을 **Settings → Secrets and variables → Actions → Variables**에 넣고, Firebase의 승인된 도메인에 `yuchoi-bb.github.io`를 추가하세요.
 
 ### Vercel
 
@@ -95,9 +100,16 @@ JDK 21, Gradle 8.14, Android SDK 36이 필요하고, 서명 키는 환경 변수
 export OPIC_KEYSTORE=/경로/opic-release.jks OPIC_KEYSTORE_PASSWORD=비밀번호
 ```
 
+`android/version.properties`의 두 값을 올린 뒤 실행하면 새 APK와 `latest.json`이 `public/apk/`에 생깁니다. 커밋해서 배포하면 끝입니다.
+
 ```bash
-cd android && gradle :app:assembleRelease -PappHost=내-주소.vercel.app
+android/release.sh yuchoi-bb.github.io /EOP/
 ```
+
+### 자동 업데이트
+
+- **화면·기능**: 앱을 열 때, 돌아올 때, 1시간마다 새 배포를 확인하고 '오늘' 화면에서 스스로 새 버전으로 바뀝니다. 훈련 중에는 바꾸지 않습니다.
+- **APK**: APK로 설치한 기기는 `apk/latest.json`을 확인해 새 버전을 버전마다 한 번 자동으로 내려받습니다. 안드로이드 보안 규칙 때문에 마지막 설치 버튼은 직접 눌러야 합니다.
 
 `public/.well-known/assetlinks.json`의 지문이 서명 키와 맞고 배포 주소에서 열려야 주소창이 사라집니다. 키를 바꾸면 지문도 바꾸세요.
 

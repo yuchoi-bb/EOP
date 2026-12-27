@@ -1,6 +1,7 @@
 // 홈 화면 설치. Chrome이 주는 설치 이벤트를 잡아 두었다가 버튼으로 띄운다.
 import { useSyncExternalStore } from 'react';
-let state = { prompt: null, installed: matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://') };
+import { apkVersion } from './update';
+let state = { prompt: null, installed: matchMedia('(display-mode: standalone)').matches || apkVersion > 0 };
 const subs = new Set();
 const set = (p) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); set({ prompt: e }); });

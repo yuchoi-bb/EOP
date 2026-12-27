@@ -7,6 +7,9 @@ if (!(appHost ==~ /[a-z0-9.-]+\.[a-z]+/)) throw new GradleException('-PappHost=�
 // 하위 경로에 배포했으면 -PappPath=/EOP/
 def appPath = providers.gradleProperty('appPath').getOrElse('/')
 
+def ver = new Properties()
+rootProject.file('version.properties').withInputStream { ver.load(it) }
+
 android {
     namespace 'app.opic.coach'
     compileSdk 36
@@ -14,9 +17,9 @@ android {
         applicationId 'app.opic.coach'
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
-        manifestPlaceholders = [appHost: appHost, appPath: appPath]
+        versionCode ver.versionCode as int
+        versionName ver.versionName
+        manifestPlaceholders = [appHost: appHost, appPath: appPath, apkVersion: ver.versionCode]
         resValue 'string', 'asset_statements', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${appHost}\\"}}]"""
     }
     buildFeatures { resValues true }

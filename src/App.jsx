@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Btn, Icon, IconBtn, Note, Spinner } from './components/ui';
 import Settings, { Account } from './components/Settings';
+import ApkUpdate from './components/ApkUpdate';
 import InstallCard from './components/InstallCard';
 import DocsImport from './components/DocsImport';
 import WeakDrill from './components/WeakDrill';
@@ -17,6 +18,7 @@ import { setState, useStore } from './lib/store';
 import { cloudConfigured } from './lib/cloud';
 import { setDevice, useDevice } from './lib/device';
 import { onTtsSource, ttsInfo } from './lib/tts';
+import { watchWebUpdate } from './lib/update';
 import { hasKey } from './lib/gemini';
 
 const TABS = [['home', 'home', '오늘'], ['routine', 'timer', '25분 루틴'], ['scripts', 'book', '스크립트'], ['plan', 'cal', '플랜']];
@@ -29,7 +31,9 @@ export default function App() {
   const [types, setTypes] = useState(null);
   const [tts, setTts] = useState('');
   const [online, setOnline] = useState(navigator.onLine);
-  const { needRefresh: [need, setNeed], updateServiceWorker } = useRegisterSW();
+  const { needRefresh: [need, setNeed], updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_, reg) => watchWebUpdate(reg) });
+  // 잃을 작업이 없는 '오늘' 화면에서만 새 버전으로 스스로 바꾼다. 다른 화면에서는 안내만 한다.
+  useEffect(() => { if (need && tab === 'home' && !open && !recordingNow()) updateServiceWorker(true); }, [need, tab, open]);
   useEffect(() => { document.documentElement.classList.toggle('large', !!dev.large); }, [dev.large]);
   useEffect(() => { const f = () => setOnline(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
   // Gemini 음성이 실패해 기기 음성으로 바뀌면 이유를 한 번 알려 준다
@@ -75,11 +79,11 @@ export default function App() {
           {warn && <Note tone="bad">녹음 중에는 이동할 수 없어요. 먼저 답변을 끝내세요.</Note>}
           {!online && <Note>오프라인이에요. 기록은 저장되고, 연결되면 이어서 동기화해요. AI 평가는 연결된 뒤에 쓸 수 있어요.</Note>}
           {tts && <Note><span className="flex items-center justify-between gap-2"><span>기기 기본 음성으로 읽고 있어요. {tts}</span><Btn v="ghost" onClick={() => setTts('')}>닫기</Btn></span></Note>}
-          {need && tab !== 'routine' && !open && <Note tone="info"><span className="flex items-center justify-between gap-2">새 버전이 있어요.<span className="flex"><Btn v="ghost" onClick={() => setNeed(false)}>나중에</Btn><Btn v="soft" onClick={() => updateServiceWorker(true)}>업데이트</Btn></span></span></Note>}
+          {need && !['routine', 'home'].includes(tab) && !open && <Note tone="info"><span className="flex items-center justify-between gap-2">새 버전이 있어요.<span className="flex"><Btn v="ghost" onClick={() => setNeed(false)}>나중에</Btn><Btn v="soft" onClick={() => updateServiceWorker(true)}>업데이트</Btn></span></span></Note>}
           {tab === 'home' && cloudConfigured && (mode === 'local' || localPending) && <div className="rounded-2xl border border-line bg-white p-4"><Account /></div>}
         </div>
         <main>
-          {tab === 'home' && <InstallCard />}
+          {tab === 'home' && <><ApkUpdate /><InstallCard /></>}
           {tab === 'home' && <Home bus={bus} onRoutine={routine} onOpen={openIt} saved={!!loadRoutine()} />}
           {tab === 'routine' && bus && <Bus />}
           {tab === 'routine' && !bus && <Routine types={types} onStart={() => setTypes(null)} onExit={() => go('home')} />}
