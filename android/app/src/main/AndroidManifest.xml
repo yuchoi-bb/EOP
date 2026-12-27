@@ -24,6 +24,11 @@
                 <data android:scheme="https" android:host="${appHost}" android:pathPrefix="${appPath}" />
             </intent-filter>
         </activity>
+        <!-- 라이브러리가 실행할 때마다 이 화면을 켜거나 끈다. 등록하지 않으면 앱이 시작 중에 종료된다. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://${appHost}${appPath}" />
+        </activity>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="app.opic.coach.fileprovider"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths" />

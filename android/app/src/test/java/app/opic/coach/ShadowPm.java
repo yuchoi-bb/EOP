@@ -17,7 +17,10 @@ final class ShadowPm {
         IntentFilter v = new IntentFilter(Intent.ACTION_VIEW);
         v.addCategory(Intent.CATEGORY_BROWSABLE); v.addCategory(Intent.CATEGORY_DEFAULT); v.addDataScheme("https"); v.addDataScheme("http");
         IntentFilter t = new IntentFilter("android.support.customtabs.action.CustomTabsService");
-        if (twa) t.addCategory("androidx.browser.trusted.category.TrustedWebActivities");
+        if (twa) {
+            t.addCategory("androidx.browser.trusted.category.TrustedWebActivities");
+            t.addCategory("androidx.browser.trusted.category.LaunchSiteSettings");
+        }
         pm.addIntentFilterForActivity(a, v); pm.addIntentFilterForService(s, t);
     }
 }

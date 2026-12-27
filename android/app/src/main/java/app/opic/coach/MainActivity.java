@@ -7,13 +7,16 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Toast;
 import androidx.browser.customtabs.CustomTabsCallback;
 import com.google.androidbrowserhelper.trusted.LauncherActivity;
+import com.google.androidbrowserhelper.trusted.TwaLauncher;
 
 /** 웹앱을 Chrome 전체 화면으로 연다. */
 public class MainActivity extends LauncherActivity {
     static final String PREFS = "crash", KEY = "trace";
     private String crash;
+    private TwaLauncher launcher;
 
     @Override protected void onCreate(Bundle state) {
         var prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -43,6 +46,30 @@ public class MainActivity extends LauncherActivity {
         };
     }
 
+    /** 전체 화면으로 여는 데 실패하면 앱을 끄지 않고 브라우저로 연다. */
+    @Override protected void launchTwa() {
+        try {
+            super.launchTwa();
+        } catch (RuntimeException e) {
+            Log.e("OPIc", "전체 화면 실행 실패", e);
+            if (isFinishing()) return; // 웹앱은 이미 열렸다
+            if (launcher != null) launcher.destroy(); // 앞선 요청이 뒤늦게 열려 두 번 뜨지 않게
+            openBrowser();
+        }
+    }
+
+    @Override protected TwaLauncher createTwaLauncher() { return launcher = super.createTwaLauncher(); }
+
+    private void openBrowser() {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.app_url))).addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            startActivity(new Intent(i).setPackage("com.android.chrome"));
+        } catch (ActivityNotFoundException noChrome) {
+            try { startActivity(i); } catch (ActivityNotFoundException e) { Toast.makeText(this, "Chrome을 설치한 뒤 다시 열어 주세요.", Toast.LENGTH_LONG).show(); }
+        }
+        finish();
+    }
+
     private void showCrash() {
         String info = "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + "\n" + crash;
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
@@ -50,8 +77,7 @@ public class MainActivity extends LauncherActivity {
             .setMessage(info)
             .setPositiveButton("다시 열기", (d, w) -> launchTwa())
             .setNegativeButton("브라우저로 열기", (d, w) -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.app_url))).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (ActivityNotFoundException e) { Log.w("OPIc", e); }
-                finish();
+                openBrowser();
             })
             .setNeutralButton("오류 내용 보내기", (d, w) -> {
                 startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, info), null));
@@ -64,7 +90,9 @@ public class MainActivity extends LauncherActivity {
     /** 오류 내용을 이 기기에만 저장한다. 사용자가 직접 보내지 않는 한 밖으로 나가지 않는다. */
     private record Saver(android.content.Context ctx, Thread.UncaughtExceptionHandler next) implements Thread.UncaughtExceptionHandler {
         @Override public void uncaughtException(Thread t, Throwable e) {
-            String s = Log.getStackTraceString(e);
+            Throwable root = e;
+            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            String s = Log.getStackTraceString(root); // 바깥쪽 오류는 안드로이드 내부 줄뿐이라 진짜 원인만 남긴다
             ctx.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY, s.substring(0, Math.min(1500, s.length()))).commit();
             if (next != null) next.uncaughtException(t, e);
         }
