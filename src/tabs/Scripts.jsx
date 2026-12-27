@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bar, Btn, Card, IconBtn, Note, Practice, Seg, Toggle, useBack } from '../components/ui';
 import ScriptView, { Keywords } from '../components/ScriptView';
-import Blind, { FillerBar } from '../components/Blind';
+import Blind, { Aid, FillerBar } from '../components/Blind';
 import BeforeAfter from '../components/BeforeAfter';
 import ScriptEditor, { newScript } from '../components/ScriptEditor';
 import { VoicePick } from '../components/VoicePick';
@@ -76,7 +76,7 @@ function Detail({ bus, onBus, script, onBack, onRoutine }) {
       right: <Card className="space-y-3 shadow-lg md:shadow-none"><p className="hidden leading-relaxed md:block">빈칸을 먼저 말한 뒤 눌러서 확인하세요.</p><div className="flex gap-2"><Btn icon="replay" className="flex-1" onClick={() => setReset(reset + 1)}>다시 가리기</Btn>{count}</div><div className="hidden md:block"><Toggle on={ko} onChange={setKo}>한글 해석 보기</Toggle></div></Card> },
     3: { dock: true, left: <><Keywords script={script} big /><Card className="py-1"><Toggle on={hint} onChange={setHint}>힌트: 전체 스크립트</Toggle></Card>{hint && <ScriptView script={script} />}<FillerBar /></>,
       right: <Card className="space-y-3 shadow-lg md:shadow-none"><p className="hidden leading-relaxed md:block">네 칸을 순서대로, 멈추지 말고 1분 동안 말하세요.</p><div className="flex">{count}</div></Card> },
-    4: { rightFirst: true, left: <>{ev ? <ScriptView script={script} ev={ev} /> : <><Note tone="info">질문만 듣고 60초 동안 답하세요. 평가를 받으면 여기에 단어별 채점이 나와요.</Note><Card className="py-1"><Toggle on={hint} onChange={setHint}>4칸 키워드 살짝 보기</Toggle></Card>{hint && <Keywords script={script} />}<FillerBar muted={rec} /></>}<BeforeAfter scriptId={script.id} refresh={tick} /></>,
+    4: { rightFirst: true, left: <>{ev ? <ScriptView script={script} ev={ev} /> : <><Note tone="info">질문을 듣고 답하세요. 처음에는 스크립트를 보고 읽고, 익숙해지면 안 보고 말해 보세요. 평가를 받으면 단어별 채점이 나와요.</Note><div className="hidden md:block"><Aid script={script} /></div><FillerBar muted={rec} /></>}<BeforeAfter scriptId={script.id} refresh={tick} /></>,
       right: <Blind key={script.id} script={script} onRecordingChange={setRec} onRecorded={() => setTick((t) => t + 1)} onEvaluated={(r) => { setEv(r); setTick((t) => t + 1); }} /> },
   }[stage];
   if (stage === 4 && bus) { body.left = <Keywords script={script} />; body.right = <Card className="space-y-3"><p className="leading-relaxed">버스 모드에서는 녹음 대신 무음 훈련을 해요. 조용한 곳에서 버스 모드를 끄면 바로 녹음할 수 있어요.</p><Btn big v="chalk" icon="ear" className="w-full" onClick={onBus}>무음 훈련 하러 가기</Btn></Card>; }

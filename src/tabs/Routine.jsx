@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, H, Icon, IconBtn, Note, Practice, Spinner, Toggle, useBack } from '../components/ui';
 import ScriptView, { Keywords } from '../components/ScriptView';
-import Blind, { FillerBar } from '../components/Blind';
+import Blind, { Aid, FillerBar, useAid } from '../components/Blind';
 import { WordDrill } from '../components/WeakDrill';
 import { usePlayer } from '../components/usePlayer';
 import { chime, useCountdown, useWakeLock } from '../lib/hooks';
@@ -61,7 +61,7 @@ function Session({ init, onQuit, onDone }) {
   const [sub, setSub] = useState('rec1'); // rec1 → drill → rec2
   const [taken, setTaken] = useState({});
   const [recording, setRecording] = useState(false);
-  const [hint, setHint] = useState({ en: false, ko: false, kw: false });
+  const [hint, setHint] = useState({ en: false, ko: false });
   const [over, setOver] = useState(false);
   const [quit, setQuit] = useState(false);
   const [err, setErr] = useState('');
@@ -69,6 +69,7 @@ function Session({ init, onQuit, onDone }) {
   const focus = data.scripts[st.types[0]];
   const script = st.step === 2 ? data.scripts[cur] : focus;
   const timer = useCountdown(init.left, () => { setOver(true); if (!recRef.current) chime(); });
+  const aid = useAid();
   const words = evals[0]?.weak.slice(0, 3) || [];
   const recRef = useRef(false);
   recRef.current = recording;
@@ -90,7 +91,7 @@ function Session({ init, onQuit, onDone }) {
     player.stop(); player.clear();
     if (n > st.step) touchDay({ steps: { [`s${st.step + 1}`]: true } });
     const lefts = { ...st.lefts, [st.step]: timer.left };
-    setSt({ ...st, step: n, lefts }); setOver(false); setErr(''); setQuit(false); setHint({ en: false, ko: false, kw: false });
+    setSt({ ...st, step: n, lefts }); setOver(false); setErr(''); setQuit(false); setHint({ en: false, ko: false });
     timer.start(lefts[n] > 60 ? lefts[n] : STEPS[n].min * 60);
     window.scrollTo(0, 0);
   };
@@ -189,9 +190,8 @@ function Session({ init, onQuit, onDone }) {
   return <Practice rightFirst top={top} left={<>
     {title}
     {ev ? <ScriptView script={script} ev={ev} /> : <>
-      <Note tone="info">{sub === 'drill' ? '지적된 단어를 입에 붙인 다음 한 번 더 녹음해요.' : '화면을 보지 말고 말해 보세요. 막히면 필러로 시간을 버세요.'}</Note>
-      <Card className="py-1"><Toggle on={hint.kw} onChange={(v) => setHint({ ...hint, kw: v })}>4칸 키워드 살짝 보기</Toggle></Card>
-      {hint.kw && <Keywords script={script} />}
+      <Note tone="info">{sub === 'drill' ? '지적된 단어를 입에 붙인 다음 한 번 더 녹음해요.' : aid === 'full' ? '스크립트를 보고 읽어도 괜찮아요. 익숙해지면 키워드, 그다음 안 보기로 바꿔 보세요.' : '막히면 필러로 시간을 버세요. 아직 어려우면 스크립트를 보면서 말해도 돼요.'}</Note>
+      {sub !== 'drill' && <div className="hidden md:block"><Aid script={script} /></div>}
       <FillerBar muted={recording} /></>}
   </>} right={<>
     {sub === 'drill' ? (

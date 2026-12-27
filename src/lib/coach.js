@@ -114,7 +114,7 @@ export function learningLog(data, today = dayKey()) {
       const p = progress[x.id] || {};
       return { no: x.no, name: x.category || x.title, title: x.title, count: p.count || 0, goal: GOAL, blind: p.blindCount || 0, silent: p.silent || 0, best: p.bestScore ?? null, best_pron: p.bestPron ?? null, last: p.lastAt || null };
     }),
-    recent_scores: evs.slice(0, 8).map((e) => ({ day: e.day, type: scripts[e.scriptId]?.no, level: e.estimated_level, overall: e.overall_score, pron: e.pronunciation_score, fluency: e.fluency_score, completeness: e.completeness_score })),
+    recent_scores: evs.slice(0, 8).map((e) => ({ day: e.day, type: scripts[e.scriptId]?.no, level: e.estimated_level, overall: e.overall_score, pron: e.pronunciation_score, fluency: e.fluency_score, completeness: e.completeness_score, ...(e.read && { read_aloud: true }) })),
     weak_words: topWeak(weakWords, 10).map((w) => ({ word: w.word, count: w.count })),
     today_assignment: { mock: plan.mock, types: plan.types.map((id) => scripts[id]?.no) },
   };
@@ -147,7 +147,7 @@ export async function briefing(data, { signal } = {}) {
   const r = await askJson({
     model: settingsOf(data).textModel, signal, schema: BRIEF_SCHEMA,
     system: `${TEACHER}
-학습 로그를 보고 오늘의 브리핑을 한다.
+학습 로그를 보고 오늘의 브리핑을 한다. recent_scores에 read_aloud가 있으면 스크립트를 보고 읽은 점수이므로 예상 등급의 근거로 약하게만 쓴다.
 - level: 지금 시험을 보면 나올 예상 등급. 녹음 점수가 없으면 근거가 부족하다고 status에 밝힌다.
 - status: 현재 준비 상태 2문장. 숫자 근거를 든다.
 - gaps: 지금 빠뜨린 것 1~3개. 유형 번호, 횟수, 날짜를 구체적으로 짚는다. 목표는 유형당 20회, 발음 85점.

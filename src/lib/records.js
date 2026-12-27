@@ -8,8 +8,9 @@ export function touchDay(patch = {}) {
 }
 const todayDoc = () => getData().attendance[dayKey()] || {};
 
-export function addPractice(scriptId, { stage, n = 1 } = {}) {
-  put('progress', scriptId, { count: inc(n), lastAt: dayKey(), ...(stage === 4 && { blindCount: inc(1) }) });
+// read: 스크립트를 보고 읽은 녹음. 연습과 출석에는 넣고 블라인드 횟수에는 넣지 않는다.
+export function addPractice(scriptId, { stage, n = 1, read } = {}) {
+  put('progress', scriptId, { count: inc(n), lastAt: dayKey(), ...(stage === 4 && !read && { blindCount: inc(1) }) });
   // 버스에서 무음 훈련을 한 날은 녹음 한 번으로 출석이 완성된다
   const complete = stage === 4 && todayDoc().bus;
   touchDay({ types: { [scriptId]: true }, ...(stage === 4 && { blind: true }), ...(complete && { done: true }) });

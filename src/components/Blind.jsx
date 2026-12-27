@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Btn, Card, Icon, Note, Spinner } from './ui';
+import { Btn, Card, Icon, Note, Seg, Spinner } from './ui';
+import ScriptView, { Keywords } from './ScriptView';
 import { useRecorder } from './useRecorder';
 import { useTask, useWakeLock } from '../lib/hooks';
 import { isAbort, prefetch, speak } from '../lib/tts';
@@ -8,8 +9,18 @@ import { addPractice, keepBest, keepFirst, saveEvaluation } from '../lib/records
 import { hasKey } from '../lib/gemini';
 import { mmss } from '../lib/dates';
 import { useSettings } from '../lib/store';
+import { setDevice, useDevice } from '../lib/device';
 
 export const MAX_REPLAY = 2;
+const READ_LIMIT = 120; // 보고 읽을 때는 스크립트를 끝까지 읽을 수 있게 넉넉히 준다
+
+// 4단계에서 볼 것: 'full' 스크립트 | 'kw' 키워드 | 'none' 안 보기. 고른 값은 이 기기에 기억한다.
+export const useAid = () => useDevice().aid || 'none';
+export function Aid({ script }) {
+  const aid = useAid();
+  if (aid === 'full') return <ScriptView script={script} showKo={false} />;
+  return aid === 'kw' ? <Keywords script={script} /> : null;
+}
 
 // 질문 듣기: 처음 1번 + 다시 듣기 최대 2번, 자막은 기본 숨김
 export function QuestionCard({ question, disabled, onPlay, onEnded, autoKey, label = 'Eva의 질문' }) {
@@ -44,7 +55,18 @@ export function QuestionCard({ question, disabled, onPlay, onEnded, autoKey, lab
   );
 }
 
-export function RecordPanel({ rec, limit, startLabel = '녹음 시작', disabled, canCancel }) {
+export function RecordPanel({ rec, limit, startLabel = '녹음 시작', disabled, canCancel, compact }) {
+  // 스크립트를 보면서 녹음할 때는 글이 많이 보이게 한 줄로 줄인다
+  if (compact) return (
+    <div>
+      <div className="flex items-center gap-2">
+        <p className={`min-w-14 text-2xl font-bold tabular-nums ${rec.recording && rec.left <= 10 ? 'text-pen' : ''}`} role="timer">{mmss(rec.recording ? rec.left : limit)}</p>
+        {rec.recording && <Btn aria-label="녹음 취소" className="whitespace-nowrap" onClick={rec.cancel}>취소</Btn>}
+        <Btn big v={rec.recording ? 'pen' : 'primary'} icon={rec.recording ? 'stop' : 'mic'} aria-label={rec.recording ? '답변 끝내기' : undefined} className="flex-1 whitespace-nowrap" disabled={disabled || rec.state === 'opening'} onClick={rec.recording ? rec.stop : rec.start}>{rec.recording ? '끝내기' : rec.state === 'opening' ? '여는 중' : startLabel}</Btn>
+      </div>
+      {rec.error && <Note tone="bad" className="mt-3">{rec.error}</Note>}
+    </div>
+  );
   return (
     <div className="text-center">
       <p className={`text-5xl font-bold tabular-nums ${rec.recording && rec.left <= 10 ? 'text-pen' : ''}`} role="timer">{mmss(rec.recording ? rec.left : limit)}</p>
@@ -95,8 +117,10 @@ export const pickQuestion = (script, not) => {
 
 // 4단계 한 번: 질문 → 60초 녹음 → 다시 듣기 → AI 평가
 // onEvaluated(ev), onRecorded() 로 부모(왼쪽 스크립트 채점 표시, 루틴 진행)에 알린다.
-export default function Blind({ script, limit = 60, onEvaluated, onRecorded, prev, allowRetry = true, onRecordingChange }) {
+export default function Blind({ script, limit: base = 60, onEvaluated, onRecorded, prev, allowRetry = true, onRecordingChange }) {
   const { textModel } = useSettings();
+  const aid = useAid();
+  const limit = aid === 'full' ? READ_LIMIT : base;
   const [q, setQ] = useState(() => pickQuestion(script));
   const [take, setTake] = useState(null);
   const [ev, setEv] = useState(null);
@@ -107,10 +131,10 @@ export default function Blind({ script, limit = 60, onEvaluated, onRecorded, pre
   const rec = useRecorder({
     limit,
     onDone: async (t) => {
-      setTake(t);
+      setTake({ ...t, aid, limit });
       const counted = t.seconds >= 10 && !t.silent;
       if (counted) {
-        addPractice(script.id, { stage: 4 });
+        addPractice(script.id, { stage: 4, read: aid === 'full' });
         isFirst.current = keepFirst(script.id, t.blob).catch(() => false);
       }
       onRecorded?.({ ...t, counted });
@@ -124,9 +148,9 @@ export default function Blind({ script, limit = 60, onEvaluated, onRecorded, pre
     setErr(''); setLoading(true);
     ctl.current = new AbortController();
     try {
-      const r = await evaluateSpeech({ blob: take.blob, script, question: q, seconds: take.seconds, limit, model: textModel, signal: ctl.current.signal });
+      const r = await evaluateSpeech({ blob: take.blob, script, question: q, seconds: take.seconds, limit: take.limit, model: textModel, signal: ctl.current.signal });
       setEv(r);
-      saveEvaluation(script.id, r);
+      saveEvaluation(script.id, r, take.aid === 'full' ? { read: true } : {});
       keepBest(script.id, take.blob, r.overall_score, await isFirst.current).catch(() => {});
       onEvaluated?.(r);
     } catch (e) { if (!isAbort(e)) setErr(e.message); }
@@ -136,8 +160,16 @@ export default function Blind({ script, limit = 60, onEvaluated, onRecorded, pre
 
   return (
     <div className="space-y-4">
-      <QuestionCard question={q} disabled={rec.state !== 'idle'} />
-      {!take && <Card><RecordPanel rec={rec} limit={limit} canCancel /></Card>}
+      <div className={aid !== 'none' && rec.recording ? 'hidden md:block' : ''}><QuestionCard question={q} disabled={rec.state !== 'idle'} /></div>
+      {!take && <>
+        {!rec.recording && <Card className="space-y-2">
+          <p className="font-bold">무엇을 보면서 말할까요?</p>
+          <Seg label="보면서 말하기" value={aid} onChange={(v) => rec.state === 'idle' && setDevice({ aid: v })} options={[['full', '스크립트'], ['kw', '키워드'], ['none', '안 보기']]} />
+          {aid === 'full' && <p className="text-sm leading-relaxed text-sub">보고 읽어도 연습 1회로 세고 발음도 채점해요. 시간은 2분이에요.</p>}
+        </Card>}
+        {aid !== 'none' && <div className="md:hidden"><Aid script={script} /></div>}
+        <Card className={aid !== 'none' ? 'sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 shadow-lg md:static md:shadow-none' : ''}><RecordPanel rec={rec} limit={limit} canCancel compact={aid !== 'none'} /></Card>
+      </>}
       {take && !ev && (
         <Card className="space-y-3">
           <p className="font-bold">내 녹음 다시 듣기 <span className="font-normal text-sub">{mmss(take.seconds)}</span></p>
