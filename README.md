@@ -112,6 +112,7 @@ android/release.sh yuchoi-bb.github.io /EOP/
 - **APK**: APK로 설치한 기기는 `apk/latest.json`을 확인해 새 버전을 버전마다 한 번 자동으로 내려받습니다. 안드로이드 보안 규칙 때문에 마지막 설치 버튼은 직접 눌러야 합니다.
 
 `public/.well-known/assetlinks.json`의 지문이 서명 키와 맞고 배포 주소에서 열려야 주소창이 사라집니다. 키를 바꾸면 지문도 바꾸세요.
+GitHub Pages 하위 경로 배포에서는 이 파일을 도메인 맨 위에 둘 수 없어 주소창이 보일 수 있습니다. 사용에는 지장이 없습니다.
 
 ## 기록은 이렇게 셉니다
 

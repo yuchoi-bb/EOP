@@ -13,6 +13,7 @@ rootProject.file('version.properties').withInputStream { ver.load(it) }
 android {
     namespace 'app.opic.coach'
     compileSdk 36
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     defaultConfig {
         applicationId 'app.opic.coach'
         minSdk 24
@@ -20,8 +21,10 @@ android {
         versionCode ver.versionCode as int
         versionName ver.versionName
         manifestPlaceholders = [appHost: appHost, appPath: appPath, apkVersion: ver.versionCode]
+        resValue 'string', 'app_url', "https://${appHost}${appPath}"
         resValue 'string', 'asset_statements', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${appHost}\\"}}]"""
     }
+    testOptions { unitTests.includeAndroidResources = true }
     buildFeatures { resValues true }
     signingConfigs {
         // 서명 키는 저장소에 넣지 않는다. 환경 변수로만 받는다.
@@ -34,4 +37,8 @@ android {
     }
     buildTypes { release { signingConfig signingConfigs.release } }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}
