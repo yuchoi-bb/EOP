@@ -61,7 +61,7 @@ Drive 권한은 로그인할 때가 아니라 문서를 가져올 때만 물어�
 ### GitHub Pages (현재 사용 중)
 
 저장소 **Settings → Pages → Source**를 **GitHub Actions**로 두면, 푸시할 때마다 `https://yuchoi-bb.github.io/EOP/`에 자동 배포됩니다.
-Firebase를 연결할 때는 `VITE_FIREBASE_*` 값을 **Settings → Secrets and variables → Actions → Variables**에 넣고, Firebase의 승인된 도메인에 `yuchoi-bb.github.io`를 추가하세요.
+Firebase 웹 설정값은 `.github/workflows/pages.yml`에 들어 있습니다. 다른 프로젝트로 바꾸려면 이 값을 고치고, 그 Firebase의 승인된 도메인에 `yuchoi-bb.github.io`를 추가하세요.
 
 ### Vercel
 

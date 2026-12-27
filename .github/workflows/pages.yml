@@ -26,13 +26,13 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          # Firebase를 연결하면 저장소 Settings → Secrets and variables → Actions → Variables에 넣는다
-          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          # Firebase 웹 설정은 배포 파일에 그대로 드러나는 공개 값이다. 데이터는 firestore.rules가 지킨다.
+          VITE_FIREBASE_API_KEY: AIzaSyDTB40_TjOwpQX6S29k0YAeb0X0xQZt9HM
+          VITE_FIREBASE_AUTH_DOMAIN: yuchoi-webapp.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: yuchoi-webapp
+          VITE_FIREBASE_STORAGE_BUCKET: yuchoi-webapp.firebasestorage.app
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "378404625165"
+          VITE_FIREBASE_APP_ID: 1:378404625165:web:bd17f304518bd5da626e44
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: deploy
