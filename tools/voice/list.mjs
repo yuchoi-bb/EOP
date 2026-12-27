@@ -29,11 +29,14 @@ async function ipa(text) {
 const seen = new Map();
 const add = (kind, raw) => { const text = clean(plain(raw)); if (text) seen.set(voiceId(kind, text), { kind, text }); };
 for (const s of SEED_SCRIPTS) {
-  allLines(s).forEach((l) => add('script', l.raw));
-  layoutScript(s).forEach((b) => add('ko', b.ko));
+  // -m은 남자 목소리. Eva는 여자 목소리만 쓴다.
+  for (const m of ['', '-m']) {
+    allLines(s).forEach((l) => add(`script${m}`, l.raw));
+    layoutScript(s).forEach((b) => add(`ko${m}`, b.ko));
+  }
   s.questions.forEach((q) => add('eva', q.en));
 }
 const list = [];
-for (const [id, x] of seen) list.push({ id, ...x, ...(x.kind === 'ko' ? { say: koSay(x.text) } : { ipa: await ipa(x.text) }) });
+for (const [id, x] of seen) list.push({ id, ...x, ...(x.kind.startsWith('ko') ? { say: koSay(x.text) } : { ipa: await ipa(x.text) }) });
 console.log(JSON.stringify(list, null, 1));
 process.exit(0);

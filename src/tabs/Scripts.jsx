@@ -4,6 +4,7 @@ import ScriptView, { Keywords } from '../components/ScriptView';
 import Blind, { FillerBar } from '../components/Blind';
 import BeforeAfter from '../components/BeforeAfter';
 import ScriptEditor, { newScript } from '../components/ScriptEditor';
+import { VoicePick } from '../components/VoicePick';
 import { usePlayer } from '../components/usePlayer';
 import { useData } from '../lib/store';
 import { GOAL, sortScripts } from '../lib/plan';
@@ -67,6 +68,7 @@ function Detail({ bus, onBus, script, onBack, onRoutine }) {
       right: <Card className="space-y-3 shadow-lg md:shadow-none">
         <div className="grid grid-cols-[3fr_2fr] gap-2"><Seg label="속도" value={rate} onChange={(v) => { player.stop(); setRate(v); }} options={[[0.8, '0.8x'], [1, '1.0x'], [1.2, '1.2x']]} /><Seg label="반복" value={repeat} onChange={(v) => { player.stop(); setRepeat(v); }} options={[[1, '1회'], [3, '3회']]} /></div>
         <div className="flex gap-2">{listen}{count}</div>
+        <div className="hidden md:block"><VoicePick /></div>
         <div className="hidden md:block"><Toggle on={ko} onChange={setKo}>한글 해석 보기</Toggle></div>
         <p className="hidden text-sm text-sub md:block">문장을 누르면 그 문장만 들려줘요.</p>
       </Card> },

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, ConfirmBtn, Field, H, Modal, Note, Spinner, Toggle } from './ui';
 import { setDevice, useDevice } from '../lib/device';
 import { DEFAULTS, exportBackup, put, restoreBackup, useSettings, useStore, validateBackup } from '../lib/store';
+import { VoicePick } from './VoicePick';
 import { cloudConfigured, fb } from '../lib/cloud';
 import { testKey } from '../lib/gemini';
 import { dayKey, isDayKey } from '../lib/dates';
@@ -65,6 +66,7 @@ export default function Settings({ onClose, onImport }) {
     <Modal title="설정" onClose={onClose} footer={<Btn big v="primary" className="flex-1" onClick={save}>저장하기</Btn>}>
       <div className="space-y-4">
         <Card><H>계정</H><Account /></Card>
+        <Card><VoicePick onChange={(v) => set(v)} /></Card>
         <Card className="space-y-4">
           <H className="!mb-0">Gemini</H>
           <Field label="API Key" hint="이 기기에만 저장되고 동기화·백업에 들어가지 않아요. aistudio.google.com에서 발급해요.">
@@ -75,7 +77,7 @@ export default function Settings({ onClose, onImport }) {
           <Field label="코칭·발음 평가 모델"><input value={d.textModel} onChange={(e) => set({ textModel: e.target.value })} /></Field>
           <Field label="음성(TTS) 모델"><input value={d.ttsModel} onChange={(e) => set({ ttsModel: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            {[['scriptVoice', '스크립트 목소리'], ['evaVoice', 'Eva 목소리']].map(([k, t]) => <Field key={k} label={t}><select value={d[k]} onChange={(e) => set({ [k]: e.target.value })}>{[...new Set([d[k], ...VOICES])].map((v) => <option key={v}>{v}</option>)}</select></Field>)}
+            {[['scriptVoice', '스크립트 (Gemini)'], ['evaVoice', 'Eva (Gemini)']].map(([k, t]) => <Field key={k} label={t}><select value={d[k]} onChange={(e) => set({ [k]: e.target.value })}>{[...new Set([d[k], ...VOICES])].map((v) => <option key={v}>{v}</option>)}</select></Field>)}
           </div>
         </Card>
         <Card className="space-y-4">

@@ -4,13 +4,15 @@ import { useTask } from '../lib/hooks';
 import { fetchSpeech, isAbort, isCached, prefetch, speak, warm } from '../lib/tts';
 import { quiet, useLockScreen } from './useLockScreen';
 import { hasKey } from '../lib/gemini';
-import { useData } from '../lib/store';
+import { useData, useSettings } from '../lib/store';
+import { VoicePick } from './VoicePick';
 import { sortScripts } from '../lib/plan';
 import { layoutScript } from '../lib/text';
 
 // 문단마다 [영어 0.9x → 한글 → 영어 1.0x]
 export default function Audiobook({ onClose }) {
   const { scripts } = useData();
+  const { gender } = useSettings();
   const list = sortScripts(scripts);
   const [off, setOff] = useState({});
   const items = list.filter((s) => !off[s.id]).flatMap((s) => layoutScript(s).map((b) => ({ s, ...b })));
@@ -25,7 +27,8 @@ export default function Audiobook({ onClose }) {
   const live = useRef({});
   live.current = { items, loop };
 
-  useEffect(() => { if (!hasKey()) warm(items.flatMap((b) => [...b.lines.map((l) => [l.raw, 'script']), [b.ko || '', 'ko']])); return () => { dlCtl.current = true; }; }, []);
+  useEffect(() => { if (!hasKey()) warm(items.flatMap((b) => [...b.lines.map((l) => [l.raw, 'script']), [b.ko || '', 'ko']])); }, [gender]);
+  useEffect(() => () => { dlCtl.current = true; }, []);
 
   const start = async (from = pos) => {
     setErr('');
@@ -81,6 +84,7 @@ export default function Audiobook({ onClose }) {
       )}
       {err && <Note tone="bad" className="mt-3">{err}</Note>}
       <Card className="mt-4 space-y-3">
+        <VoicePick />
         <p className="font-bold">재생할 유형</p>
         <div className="flex flex-wrap gap-2">{list.map((s) => <button key={s.id} type="button" aria-pressed={!off[s.id]} onClick={() => { stop(); setPos(0); setOff({ ...off, [s.id]: !off[s.id] }); }} className={`min-h-11 rounded-full px-4 text-sm font-semibold ${off[s.id] ? 'bg-paper text-sub' : 'bg-board-soft text-board'}`}>유형 {s.no}</button>)}</div>
         <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />끝나면 처음부터 반복</label>

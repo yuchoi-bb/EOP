@@ -43,8 +43,9 @@ const keyOf = (q) => hash(`${q.model}|${q.voice}|${q.kind}|${q.text}`);
 
 // 기본 스크립트와 질문은 자연스러운 AI 음성으로 미리 녹음해 두었다(public/voice, tools/voice).
 const bundledIds = new Set(voices.ids);
+const appId = (text, kind) => voiceId(kind !== 'eva' && settingsOf(getData()).gender === 'm' ? `${kind}-m` : kind, clean(plain(text)));
 async function bundled(text, kind) {
-  const id = voiceId(kind, clean(plain(text)));
+  const id = appId(text, kind);
   if (!bundledIds.has(id)) return null;
   const key = `app${voices.v}:${id}`;
   const hit = await idb.get('tts', key).catch(() => null);
@@ -57,7 +58,7 @@ async function bundled(text, kind) {
 }
 
 export async function isCached(text, kind = 'script') {
-  if (!hasKey()) return !!(await idb.get('tts', `app${voices.v}:${voiceId(kind, clean(plain(text)))}`).catch(() => null));
+  if (!hasKey()) return !!(await idb.get('tts', `app${voices.v}:${appId(text, kind)}`).catch(() => null));
   const v = await idb.get('tts', await keyOf(spec(text, kind))).catch(() => null);
   return !!v;
 }

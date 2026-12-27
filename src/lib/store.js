@@ -12,6 +12,7 @@ export const DEFAULTS = {
   textModel: 'gemini-3.8-flash',
   ttsModel: 'gemini-3.8-flash-lite-tts',
   docId: '1AzbaclKoGop9Piobsv7fPCdycARxeGqpBH2xwWR_QSE',
+  gender: 'f', // 앱에 넣어 둔 음성: 'f' 여자, 'm' 남자
   scriptVoice: 'Puck',
   evaVoice: 'Kore',
 };

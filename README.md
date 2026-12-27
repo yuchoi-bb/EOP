@@ -116,7 +116,7 @@ GitHub Pages 하위 경로 배포에서는 이 파일을 도메인 맨 위에 �
 
 ### 앱에 넣어 둔 음성
 
-기본 스크립트(영어·한글)와 기출 질문은 `public/voice/`에 AI 음성으로 미리 녹음해 두어 API Key 없이도 자연스럽게 읽습니다. 문장을 고치면 그 문장만 Gemini TTS(Key가 있을 때) 또는 기기 음성으로 읽습니다.
+기본 스크립트(영어·한글)와 기출 질문은 `public/voice/`에 AI 음성으로 미리 녹음해 두어 API Key 없이도 자연스럽게 읽습니다. 스크립트와 한글 해석은 설정에서 여자/남자 목소리를 고를 수 있습니다. 문장을 고치면 그 문장만 Gemini TTS(Key가 있을 때) 또는 기기 음성으로 읽습니다.
 영어는 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)(Apache-2.0), 한국어는 [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)(OpenRAIL-M)로 만들었습니다. `src/data/seed.js`를 바꾸면 `tools/voice/list.mjs`와 `gen.py`로 다시 만들고 `src/data/voices.json`의 목록을 맞추세요. 같은 문장의 음성만 바꿨다면 `v`를 올리세요.
 
 ## 기록은 이렇게 셉니다
