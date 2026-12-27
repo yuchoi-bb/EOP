@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, IconBtn, Modal, Note } from './ui';
 import { useTask } from '../lib/hooks';
-import { fetchSpeech, isAbort, isCached, prefetch, speak } from '../lib/tts';
+import { fetchSpeech, isAbort, isCached, prefetch, speak, warm } from '../lib/tts';
 import { quiet, useLockScreen } from './useLockScreen';
 import { hasKey } from '../lib/gemini';
 import { useData } from '../lib/store';
@@ -25,7 +25,7 @@ export default function Audiobook({ onClose }) {
   const live = useRef({});
   live.current = { items, loop };
 
-  useEffect(() => () => { dlCtl.current = true; }, []);
+  useEffect(() => { if (!hasKey()) warm(items.flatMap((b) => [...b.lines.map((l) => [l.raw, 'script']), [b.ko || '', 'ko']])); return () => { dlCtl.current = true; }; }, []);
 
   const start = async (from = pos) => {
     setErr('');
@@ -84,8 +84,8 @@ export default function Audiobook({ onClose }) {
         <p className="font-bold">재생할 유형</p>
         <div className="flex flex-wrap gap-2">{list.map((s) => <button key={s.id} type="button" aria-pressed={!off[s.id]} onClick={() => { stop(); setPos(0); setOff({ ...off, [s.id]: !off[s.id] }); }} className={`min-h-11 rounded-full px-4 text-sm font-semibold ${off[s.id] ? 'bg-paper text-sub' : 'bg-board-soft text-board'}`}>유형 {s.no}</button>)}</div>
         <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />끝나면 처음부터 반복</label>
-        <Btn className="w-full" disabled={!hasKey() || (dl && dl[0] < dl[1])} onClick={download}>{dl ? (dl[0] === dl[1] ? '전체 음성 저장 완료' : `음성 저장 중 ${dl[0]}/${dl[1]}`) : '전체 음성 미리 저장하기'}</Btn>
-        <p className="text-sm leading-relaxed text-sub">미리 저장하면 끊김 없이, 화면을 끈 채로도 들을 수 있어요. API Key가 없으면 기기 기본 음성으로 읽는데, 화면을 끄면 멈출 수 있어요.</p>
+        {hasKey() && <Btn className="w-full" disabled={!!dl && dl[0] < dl[1]} onClick={download}>{dl ? (dl[0] === dl[1] ? '전체 음성 저장 완료' : `음성 저장 중 ${dl[0]}/${dl[1]}`) : '전체 음성 미리 저장하기'}</Btn>}
+        <p className="text-sm leading-relaxed text-sub">홈으로 나가거나 화면을 꺼도 계속 들려요. 최근 앱 목록에서 앱을 밀어 없애면 멈춰요. 직접 고친 문장은 API Key가 있어야 자연스러운 음성으로 읽어요.</p>
       </Card>
     </Modal>
   );
