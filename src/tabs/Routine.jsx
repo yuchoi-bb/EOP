@@ -3,7 +3,6 @@ import { Btn, Card, H, IconBtn, Note, Practice, Spinner, Toggle } from '../compo
 import ScriptView, { Keywords } from '../components/ScriptView';
 import Blind, { FillerBar } from '../components/Blind';
 import { WordDrill } from '../components/WeakDrill';
-import { MicLevel } from '../components/MicLevel';
 import { usePlayer } from '../components/usePlayer';
 import { chime, useCountdown, useWakeLock } from '../lib/hooks';
 import { isAbort } from '../lib/tts';
@@ -142,10 +141,7 @@ function Session({ init, onQuit, onDone }) {
     const last = line >= player.lines.length - 1 && !player.busy && rounds === 9;
     return <Practice dock top={top} left={<>{title}<ScriptView script={script} activeLine={player.busy ? player.active : (player.lines[line]?.line ?? -1)} onLine={(l) => { player.stop(); setLine(player.lines.findIndex((x) => x.line === l.line)); }} /></>}
       right={<Card className="shadow-lg md:shadow-none">
-        <p className="mb-2 text-center font-semibold" role="status">{ph ? (ph.coach && !ph.say ? ph.coach : ph.say ? (ph.heard ? `듣고 있어요 (${ph.rep}/${ph.reps})` : `따라 말하세요 (${ph.rep}/${ph.reps})`) : `듣기 ${ph.rate.toFixed(1)}x (${ph.rep}/${ph.reps})`) : last ? '끝까지 따라 읽었어요' : `${line + 1}/${player.lines.length}번째 문장부터`}</p>
-        {ph?.say && !player.mic && <MicLevel level={player.level} />}
-        {ph?.say && <Btn big v="chalk" icon="check" className="mb-2 w-full" onClick={player.skip}>다 말했어요</Btn>}
-        {ph && player.mic && <p className="mb-2 text-sm leading-relaxed text-sub">{player.mic} 지금은 다 말한 뒤 버튼을 눌러 주세요.</p>}
+        <p className="mb-2 text-center font-semibold" role="status">{ph ? (ph.say ? `따라 말하세요 (${ph.rep}/${ph.reps})` : `듣기 ${ph.rate.toFixed(1)}x (${ph.rep}/${ph.reps})`) : last ? '끝까지 따라 읽었어요' : `${line + 1}/${player.lines.length}번째 문장부터`}</p>
         <Btn big v={last ? 'soft' : 'primary'} icon={player.busy ? 'stop' : 'play'} className="w-full" onClick={() => (player.busy ? player.stop() : play(async () => { setRounds(0); if (await player.shadow({ from: last ? 0 : line, onLine: setLine })) setRounds(9); }))}>{player.busy ? '멈추기' : last ? '처음부터 다시' : '쉐도잉 시작'}</Btn>
         {last && <Btn big v="primary" className="mt-2 w-full" onClick={() => go(2)}>키워드 인출로 넘어가기</Btn>}
         {err && <Note tone="bad" className="mt-2">{err}</Note>}
