@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Btn, Card, H, IconBtn, Note, Practice, Spinner, Toggle } from '../components/ui';
+import { Btn, Card, H, Icon, IconBtn, Note, Practice, Spinner, Toggle, useBack } from '../components/ui';
 import ScriptView, { Keywords } from '../components/ScriptView';
 import Blind, { FillerBar } from '../components/Blind';
 import { WordDrill } from '../components/WeakDrill';
@@ -69,6 +69,7 @@ function Session({ init, onQuit, onDone }) {
   const focus = data.scripts[st.types[0]];
   const script = st.step === 2 ? data.scripts[cur] : focus;
   const timer = useCountdown(init.left, () => { setOver(true); if (!recRef.current) chime(); });
+  const words = evals[0]?.weak.slice(0, 3) || [];
   const recRef = useRef(false);
   recRef.current = recording;
   const player = usePlayer(script);
@@ -84,21 +85,39 @@ function Session({ init, onQuit, onDone }) {
     if (!timer.running && timer.left > 0) timer.start();
     try { return await f(); } catch (e) { if (!isAbort(e)) setErr(e.message); }
   };
+  // 남은 시간은 단계마다 기억한다. 거의 다 쓴 단계로 돌아가면 처음 시간부터 다시 준다.
   const go = (n) => {
     player.stop(); player.clear();
-    touchDay({ steps: { [`s${st.step + 1}`]: true } });
-    setSt({ ...st, step: n }); setOver(false); setErr(''); setHint({ en: false, ko: false, kw: false });
-    timer.start(STEPS[n].min * 60);
+    if (n > st.step) touchDay({ steps: { [`s${st.step + 1}`]: true } });
+    const lefts = { ...st.lefts, [st.step]: timer.left };
+    setSt({ ...st, step: n, lefts }); setOver(false); setErr(''); setQuit(false); setHint({ en: false, ko: false, kw: false });
+    timer.start(lefts[n] > 60 ? lefts[n] : STEPS[n].min * 60);
     window.scrollTo(0, 0);
   };
+  // 한 칸 뒤로: 4단계 안에서는 재녹음 → 교정 → 첫 녹음, 그다음은 이전 단계. 1단계에서는 그만둘지 묻는다.
+  const back = () => {
+    if (recording) return;
+    if (quit) setQuit(false);
+    else if (st.step === 3 && sub !== 'rec1') { player.stop(); setEv(null); setSub(sub === 'rec2' && words.length ? 'drill' : 'rec1'); window.scrollTo(0, 0); }
+    else if (st.step > 0) go(st.step - 1);
+    else setQuit(true);
+  };
+  useBack(back);
   const rep = () => {
     if (st.reps >= REPS) return;
     addPractice(cur, { stage: 3 });
-    const reps = st.reps + 1;
-    setSt({ ...st, reps });
+    setSt({ ...st, reps: st.reps + 1, log: [...(st.log || []), cur] });
     if (st.types.length > 1) setCur(st.types[(st.types.indexOf(cur) + 1) % st.types.length]);
     if (!timer.running && timer.left > 0) timer.start();
   };
+  const undo = () => {
+    const id = st.log.at(-1);
+    addPractice(id, { stage: 3, n: -1 });
+    setSt({ ...st, reps: st.reps - 1, log: st.log.slice(0, -1) });
+    setCur(id);
+  };
+  const shadow = (from) => play(async () => { setRounds(0); setLine(from); if (await player.shadow({ from, onLine: setLine })) setRounds(9); });
+  const move = (d) => { const n = Math.min(player.lines.length - 1, Math.max(0, line + d)); if (player.busy) shadow(n); else { setRounds(0); setLine(n); } };
   const finish = () => {
     const counted = taken.rec1 || taken.rec2;
     touchDay({ steps: { s4: true } });
@@ -115,13 +134,16 @@ function Session({ init, onQuit, onDone }) {
       <div className="mb-3 flex gap-1.5" aria-hidden="true">{STEPS.map((s, i) => <span key={s.t} className="h-1.5 overflow-hidden rounded-full bg-white/25" style={{ flex: s.min }}><span className="block h-full bg-chalk" style={{ width: i < st.step ? '100%' : i === st.step ? `${100 - (timer.left / (s.min * 60)) * 100}%` : 0 }} /></span>)}</div>
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0"><p className="font-bold leading-tight">{st.step + 1}단계 {step.t}</p><p className={`text-3xl font-bold tabular-nums ${over ? 'text-chalk' : ''}`} role="timer">{mmss(timer.left)}</p></div>
-        <div className="flex">
-          <IconBtn n={timer.running ? 'pause' : 'play'} label={timer.running ? '타이머 일시정지' : '타이머 시작'} disabled={over} onClick={() => { if (timer.running) { timer.pause(); player.stop(); } else timer.start(); }} />
-          {st.step < 3 && <IconBtn n="next" label="다음 단계로 건너뛰기" onClick={() => go(st.step + 1)} />}
-          <IconBtn n="close" label="루틴 그만두기" disabled={recording} onClick={() => setQuit(!quit)} />
-        </div>
       </div>
-      {quit && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className="flex-1">오늘 루틴을 그만둘까요? 연습 횟수는 남아요.</span><Btn v="chalk" onClick={onQuit}>그만두기</Btn></div>}
+      <div className="mt-2 flex gap-1 text-sm font-semibold">
+        {[
+          ['back', '이전', back, recording],
+          timer.running ? ['pause', '일시정지', () => { timer.pause(); player.stop(); }] : ['play', '계속', () => timer.start(), over],
+          st.step < 3 && ['next', '건너뛰기', () => go(st.step + 1)],
+          ['close', '그만두기', () => setQuit(!quit), recording],
+        ].filter(Boolean).map(([n, t, f, off]) => <button key={t} type="button" disabled={off} onClick={f} className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white/10 text-xs active:bg-white/20 disabled:opacity-40"><Icon n={n} className="size-5" />{t}</button>)}
+      </div>
+      {quit && <div className="mt-3 text-sm"><p className="mb-2">오늘 루틴을 그만둘까요? 연습 횟수는 남아요.</p><div className="flex gap-2"><Btn className="flex-1" onClick={() => setQuit(false)}>계속하기</Btn><Btn v="chalk" className="flex-1" onClick={onQuit}>루틴 끝내기</Btn></div></div>}
       {over && st.step < 3 && <Btn v="chalk" className="mt-3 w-full" onClick={() => go(st.step + 1)}>시간 끝! 다음 단계로</Btn>}
     </section>
   );
@@ -142,7 +164,11 @@ function Session({ init, onQuit, onDone }) {
     return <Practice dock top={top} left={<>{title}<ScriptView script={script} activeLine={player.busy ? player.active : (player.lines[line]?.line ?? -1)} onLine={(l) => { player.stop(); setLine(player.lines.findIndex((x) => x.line === l.line)); }} /></>}
       right={<Card className="shadow-lg md:shadow-none">
         <p className="mb-2 text-center font-semibold" role="status">{ph ? (ph.say ? `따라 말하세요 (${ph.rep}/${ph.reps})` : `듣기 ${ph.rate.toFixed(1)}x (${ph.rep}/${ph.reps})`) : last ? '끝까지 따라 읽었어요' : `${line + 1}/${player.lines.length}번째 문장부터`}</p>
-        <Btn big v={last ? 'soft' : 'primary'} icon={player.busy ? 'stop' : 'play'} className="w-full" onClick={() => (player.busy ? player.stop() : play(async () => { setRounds(0); if (await player.shadow({ from: last ? 0 : line, onLine: setLine })) setRounds(9); }))}>{player.busy ? '멈추기' : last ? '처음부터 다시' : '쉐도잉 시작'}</Btn>
+        <div className="flex items-center gap-1">
+          <IconBtn n="prev" label="이전 문장" disabled={line === 0} onClick={() => move(-1)} />
+          <Btn big v={last ? 'soft' : 'primary'} icon={player.busy ? 'stop' : 'play'} className="flex-1" onClick={() => (player.busy ? player.stop() : shadow(last ? 0 : line))}>{player.busy ? '멈추기' : last ? '처음부터 다시' : '쉐도잉 시작'}</Btn>
+          <IconBtn n="next" label="다음 문장" disabled={line >= player.lines.length - 1} onClick={() => move(1)} />
+        </div>
         {last && <Btn big v="primary" className="mt-2 w-full" onClick={() => go(2)}>키워드 인출로 넘어가기</Btn>}
         {err && <Note tone="bad" className="mt-2">{err}</Note>}
       </Card>} />;
@@ -157,9 +183,9 @@ function Session({ init, onQuit, onDone }) {
       right={<Card className="shadow-lg md:shadow-none">
         <div className="mb-3 flex items-center justify-between"><span className="font-semibold">말하기</span><span className="flex gap-2" aria-label={`${st.reps}/${REPS}회`}>{Array.from({ length: REPS }, (_, i) => <span key={i} className={`size-4 rounded-full ${i < st.reps ? 'bg-board-mid' : 'bg-line'}`} />)}</span></div>
         {st.reps < REPS ? <Btn big v="primary" className="w-full" onClick={rep}>{st.reps + 1}번째 끝까지 말했어요</Btn> : <Btn big v="primary" className="w-full" onClick={() => go(3)}>실전 블라인드로 넘어가기</Btn>}
+        {!!st.log?.length && <Btn icon="replay" className="mt-2 w-full" onClick={undo}>방금 1회 취소</Btn>}
       </Card>} />;
   }
-  const words = evals[0]?.weak.slice(0, 3) || [];
   return <Practice rightFirst top={top} left={<>
     {title}
     {ev ? <ScriptView script={script} ev={ev} /> : <>

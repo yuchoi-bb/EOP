@@ -25,6 +25,16 @@ export function useRecorder({ limit = 60, onDone }) {
     cb.current?.({ blob: out.blob, seconds: Math.min(limit, out.seconds), silent: out.peak < 0.02 });
   }, [limit]);
 
+  // 지금 녹음을 버리고 처음으로 되돌린다
+  const cancel = useCallback(() => {
+    const r = rec.current;
+    if (!r) return;
+    rec.current = null;
+    clearInterval(r.timer);
+    r.cancel();
+    setState('idle'); setLevel(0); setLeft(limit);
+  }, [limit]);
+
   const start = useCallback(async () => {
     if (rec.current || state !== 'idle') return;
     stopAll();
@@ -48,5 +58,5 @@ export function useRecorder({ limit = 60, onDone }) {
     return () => { alive.current = false; if (rec.current) { clearInterval(rec.current.timer); rec.current.cancel(); rec.current = null; } };
   }, []);
   useRecordingFlag(state !== 'idle');
-  return { state, left, level, error, start, stop, recording: state === 'recording' };
+  return { state, left, level, error, start, stop, cancel, recording: state === 'recording' };
 }

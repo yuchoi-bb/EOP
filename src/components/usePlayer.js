@@ -11,6 +11,7 @@ export function usePlayer(script) {
   const lines = allLines(script);
   // 앱을 벗어나거나 화면을 꺼도 이어서 재생하고, 잠금 화면에서 멈췄다 이을 수 있다.
   const held = useRef(false);
+  const mine = useRef(null); // 가장 최근 재생. 바로 이어 새로 시작하면 이전 재생이 화면 상태를 지우지 않게 한다
   const mark = (h) => { held.current = h; if (navigator.mediaSession) navigator.mediaSession.playbackState = h ? 'paused' : 'playing'; };
   const hold = useLockScreen({ busy: !!task.busy, title: script && `유형 ${script.no}. ${script.title}`, on: { play: () => { if (!held.current) return; mark(false); hold(); resumeAudio(); }, pause: () => { if (!task.busy) return; mark(true); hold.pause(); pauseAudio(); } } });
   const { stop } = task;
@@ -22,9 +23,10 @@ export function usePlayer(script) {
   }, [stop]);
   const wrap = (fn, tag) => task.run(async (signal) => {
     held.current = false;
+    mine.current = signal;
     hold();
     if (tag !== 'line') warm(lines.map((l) => [l.raw, 'script']));
-    try { await fn(signal); return true; } finally { if (signal.aborted === false) setActive(-1); setPhase(null); }
+    try { await fn(signal); return true; } finally { if (signal.aborted === false) setActive(-1); if (mine.current === signal) setPhase(null); }
   }, tag);
   return {
     active, phase, lines, busy: task.busy,

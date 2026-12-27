@@ -44,7 +44,7 @@ export function QuestionCard({ question, disabled, onPlay, onEnded, autoKey, lab
   );
 }
 
-export function RecordPanel({ rec, limit, startLabel = '녹음 시작', disabled }) {
+export function RecordPanel({ rec, limit, startLabel = '녹음 시작', disabled, canCancel }) {
   return (
     <div className="text-center">
       <p className={`text-5xl font-bold tabular-nums ${rec.recording && rec.left <= 10 ? 'text-pen' : ''}`} role="timer">{mmss(rec.recording ? rec.left : limit)}</p>
@@ -54,6 +54,7 @@ export function RecordPanel({ rec, limit, startLabel = '녹음 시작', disabled
       <Btn big v={rec.recording ? 'pen' : 'primary'} icon={rec.recording ? 'stop' : 'mic'} className="w-full" disabled={disabled || rec.state === 'opening'} onClick={rec.recording ? rec.stop : rec.start}>
         {rec.recording ? '답변 끝내기' : rec.state === 'opening' ? '마이크 여는 중' : startLabel}
       </Btn>
+      {canCancel && rec.recording && <Btn className="mt-2 w-full" onClick={rec.cancel}>녹음 취소</Btn>}
       {rec.error && <Note tone="bad" className="mt-3 text-left">{rec.error}</Note>}
     </div>
   );
@@ -136,14 +137,14 @@ export default function Blind({ script, limit = 60, onEvaluated, onRecorded, pre
   return (
     <div className="space-y-4">
       <QuestionCard question={q} disabled={rec.state !== 'idle'} />
-      {!take && <Card><RecordPanel rec={rec} limit={limit} /></Card>}
+      {!take && <Card><RecordPanel rec={rec} limit={limit} canCancel /></Card>}
       {take && !ev && (
         <Card className="space-y-3">
           <p className="font-bold">내 녹음 다시 듣기 <span className="font-normal text-sub">{mmss(take.seconds)}</span></p>
           <MyAudio blob={take.blob} />
           {take.silent && <Note>소리가 거의 잡히지 않았어요. 마이크를 확인하고 다시 녹음하세요. 연습 횟수에는 넣지 않았어요.</Note>}
           {!take.silent && take.seconds < 10 && <Note>10초보다 짧아서 연습 횟수에는 넣지 않았어요.</Note>}
-          {loading ? <Spinner>선생님이 발음을 듣고 있어요</Spinner> : <Btn big v="primary" className="w-full" disabled={!hasKey()} onClick={evaluate}>AI 발음 평가받기</Btn>}
+          {loading ? <div className="flex items-center justify-between gap-2"><Spinner>선생님이 발음을 듣고 있어요</Spinner><Btn onClick={() => ctl.current?.abort()}>평가 취소</Btn></div> : <Btn big v="primary" className="w-full" disabled={!hasKey()} onClick={evaluate}>AI 발음 평가받기</Btn>}
           {!hasKey() && <Note>발음 평가에는 Gemini API Key가 필요해요. 설정에서 입력하세요.</Note>}
           {err && <Note tone="bad">{err}</Note>}
           <Btn className="w-full" icon="replay" disabled={loading} onClick={() => again(false)}>다시 녹음하기</Btn>
