@@ -1,5 +1,6 @@
 // 미리 녹음할 문장 목록과 영어 발음기호를 만든다: node tools/voice/list.mjs <phonemizer가 설치된 폴더> > list.json
 import { createRequire } from 'node:module';
+import { COACH } from '../../src/data/coachLines.js';
 import { SEED_SCRIPTS } from '../../src/data/seed.js';
 import { allLines, layoutScript, plain } from '../../src/lib/text.js';
 import { clean, voiceId } from '../../src/lib/voiceId.js';
@@ -36,6 +37,7 @@ for (const s of SEED_SCRIPTS) {
   }
   s.questions.forEach((q) => add('eva', q.en));
 }
+for (const t of Object.values(COACH).flat()) { add('ko', t); add('ko-m', t); }
 const list = [];
 for (const [id, x] of seen) list.push({ id, ...x, ...(x.kind.startsWith('ko') ? { say: koSay(x.text) } : { ipa: await ipa(x.text) }) });
 console.log(JSON.stringify(list, null, 1));

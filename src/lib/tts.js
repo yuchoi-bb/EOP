@@ -217,6 +217,13 @@ export async function speak(text, { kind = 'script', rate = 1, signal } = {}) {
   return deviceSpeak(plain(text), { rate: kind === 'word' ? rate * 0.85 : rate, lang: kind === 'ko' ? 'ko-KR' : 'en-US', signal });
 }
 
+// 선생님의 짧은 말은 바로 나와야 하므로 항상 앱에 든 음성을 쓴다. 없으면 조용히 넘어간다.
+export async function say(text, { signal } = {}) {
+  const b = await bundled(text, 'ko').catch(() => null);
+  if (signal?.aborted) throw abortErr();
+  if (b) await playBlob(b, { signal });
+}
+
 export const isAbort = (e) => e?.name === 'AbortError';
 export const wait = (ms, signal) => new Promise((res, rej) => {
   if (signal?.aborted) return rej(abortErr());

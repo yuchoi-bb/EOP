@@ -2,7 +2,7 @@
 const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
 export const pickMime = () => TYPES.find((t) => window.MediaRecorder?.isTypeSupported(t)) || '';
 
-function micError(e) {
+export function micError(e) {
   if (e.name === 'NotAllowedError') return '마이크가 차단돼 있어요. 주소창 왼쪽 아이콘(또는 앱 정보 → 권한)에서 마이크를 허용하세요.';
   if (e.name === 'NotFoundError') return '마이크를 찾을 수 없어요.';
   if (e.name === 'NotReadableError') return '다른 앱이 마이크를 쓰고 있어요. 통화·녹음 앱을 닫고 다시 시도하세요.';
