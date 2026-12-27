@@ -4,6 +4,9 @@ plugins { id 'com.android.application' version '8.13.2' }
 def appHost = providers.gradleProperty('appHost').getOrElse('')
 if (!(appHost ==~ /[a-z0-9.-]+\.[a-z]+/)) throw new GradleException('-PappHost=배포주소(https:// 없이)가 필요합니다.')
 
+// 하위 경로에 배포했으면 -PappPath=/EOP/
+def appPath = providers.gradleProperty('appPath').getOrElse('/')
+
 android {
     namespace 'app.opic.coach'
     compileSdk 36
@@ -13,7 +16,7 @@ android {
         targetSdk 36
         versionCode 1
         versionName '1.0'
-        manifestPlaceholders = [appHost: appHost]
+        manifestPlaceholders = [appHost: appHost, appPath: appPath]
         resValue 'string', 'asset_statements', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${appHost}\\"}}]"""
     }
     buildFeatures { resValues true }

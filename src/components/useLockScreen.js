@@ -32,7 +32,7 @@ export function useLockScreen({ busy, title, on }) {
     if (navigator.mediaSession) navigator.mediaSession.playbackState = busy ? 'playing' : 'paused';
   }, [busy]);
   useEffect(() => {
-    if (title && navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'AI 영어 선생님', album: 'OPIc IM3', artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    if (title && navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'AI 영어 선생님', album: 'OPIc IM3', artwork: [{ src: `${import.meta.env.BASE_URL}icons/icon-512.png`, sizes: '512x512', type: 'image/png' }] });
   }, [title]);
   return useCallback(() => { keeper.current?.play().catch(() => {}); }, []);
 }

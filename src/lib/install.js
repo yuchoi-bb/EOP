@@ -15,4 +15,4 @@ export async function install() {
 const ua = navigator.userAgent;
 // 카카오톡·네이버 등 앱 안의 브라우저와 삼성 인터넷은 Chrome 설치를 지원하지 않는다
 export const notChrome = /Android/.test(ua) && /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|; wv\)|SamsungBrowser|Firefox|EdgA|OPR/i.test(ua);
-export const chromeLink = `intent://${location.host}/#Intent;scheme=https;package=com.android.chrome;end`;
+export const chromeLink = `intent://${location.host}${import.meta.env.BASE_URL}#Intent;scheme=https;package=com.android.chrome;end`;
