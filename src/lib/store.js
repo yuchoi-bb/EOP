@@ -13,6 +13,7 @@ export const DEFAULTS = {
   ttsModel: 'gemini-3.8-flash-lite-tts',
   docId: '1AzbaclKoGop9Piobsv7fPCdycARxeGqpBH2xwWR_QSE',
   gender: 'f', // 앱에 넣어 둔 음성: 'f' 여자, 'm' 남자
+  sayMore: 20, // 쉐도잉에서 따라 말할 시간을 더 주는 비율(%)
   scriptVoice: 'Puck',
   evaVoice: 'Kore',
 };

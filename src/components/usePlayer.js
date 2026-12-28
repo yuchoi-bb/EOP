@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTask } from '../lib/hooks';
 import { allLines } from '../lib/text';
+import { estimate, RATES, REPS, sayTime } from '../lib/shadow';
+import { getData, settingsOf } from '../lib/store';
 import { pauseAudio, prefetch, resumeAudio, speak, warm } from '../lib/tts';
 import { quiet, useLockScreen } from './useLockScreen';
 
@@ -47,19 +49,22 @@ export function usePlayer(script) {
         onRound?.(r + 1);
       }
     }, 'all'),
-    // 문장마다 듣고 → 따라 말할 시간을 준다. 0.8x로 한 번, 1.0x로 나머지.
-    shadow: ({ from = 0, reps = 3, onLine } = {}) => wrap(async (signal) => {
+    // 문장마다 듣고 → 따라 말할 시간을 준다. 0.8x로 한 번, 1.0x로 나머지. onPace: 어림한 읽기 시간 대비 실제 비율
+    shadow: ({ from = 0, reps = REPS, onLine, onPace } = {}) => wrap(async (signal) => {
       for (let i = from; i < lines.length; i++) {
         setActive(lines[i].line);
         onLine?.(i);
         if (lines[i + 1]) prefetch(lines[i + 1].raw);
         for (let r = 1; r <= reps; r++) {
-          const rate = r === 1 ? 0.8 : 1;
+          const rate = RATES[r - 1];
           setPhase({ say: false, rep: r, reps, rate });
           const t = Date.now();
           await speak(lines[i].raw, { rate, signal });
-          setPhase({ say: true, rep: r, reps, rate });
-          await quiet(Math.min(12000, Math.max(1500, (Date.now() - t) * 1.1 + 400)) / 1000, signal);
+          const heard = (Date.now() - t) / 1000;
+          onPace?.(heard / estimate(lines[i].raw, rate));
+          const sec = sayTime(heard, settingsOf(getData()).sayMore);
+          setPhase({ say: true, rep: r, reps, rate, sec });
+          await quiet(sec, signal);
         }
       }
     }, 'shadow'),

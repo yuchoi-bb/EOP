@@ -5,6 +5,8 @@ import Blind, { Aid, FillerBar, useAid } from '../components/Blind';
 import { WordDrill } from '../components/WeakDrill';
 import { usePlayer } from '../components/usePlayer';
 import { chime, useCountdown, useWakeLock } from '../lib/hooks';
+import { MORE, shadowTime } from '../lib/shadow';
+import { allLines } from '../lib/text';
 import { isAbort } from '../lib/tts';
 import { getData, inc, put, useData, useSettings } from '../lib/store';
 import { dayKey, mmss } from '../lib/dates';
@@ -27,7 +29,7 @@ const store = (r) => { try { r ? localStorage.setItem(KEY, JSON.stringify(r)) : 
 
 export default function Routine({ types, onStart, onExit }) {
   const data = useData();
-  const { examDate } = useSettings();
+  const { examDate, sayMore } = useSettings();
   const [run, setRun] = useState(() => {
     const s = loadRoutine();
     return s && s.types.every((id) => data.scripts[id]) ? s : null;
@@ -44,7 +46,7 @@ export default function Routine({ types, onStart, onExit }) {
     <div className="mx-auto max-w-2xl space-y-4">
       <Card>
         <H>25분 루틴</H>
-        <ol className="space-y-3">{STEPS.map((s, i) => <li key={s.t} className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-board font-bold text-white">{i + 1}</span><span><b>{s.t}</b> <span className="text-sm text-sub">{s.min}분</span><span className="block text-sm leading-relaxed text-sub">{s.d}</span></span></li>)}</ol>
+        <ol className="space-y-3">{STEPS.map((s, i) => <li key={s.t} className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-board font-bold text-white">{i + 1}</span><span><b>{s.t}</b> <span className="text-sm text-sub">{i === 1 && plan.types.length ? `약 ${Math.ceil(shadowTime(allLines(data.scripts[plan.types[0]]), { more: sayMore }) / 60)}` : s.min}분</span><span className="block text-sm leading-relaxed text-sub">{s.d}</span></span></li>)}</ol>
         <Btn big v="primary" icon="play" className="mt-5 w-full" disabled={!plan.types.length} onClick={() => begin(plan.types)}>오늘 배정: 유형 {plan.types.map((id) => data.scripts[id].no).join('·')} 시작</Btn>
       </Card>
       <Card><H>다른 유형으로 하기</H><div className="grid gap-2 sm:grid-cols-2">{sortScripts(data.scripts).map((s) => <Btn key={s.id} className="!justify-start text-left" onClick={() => begin([s.id])}>유형 {s.no}. {s.title}</Btn>)}</div></Card>
@@ -74,12 +76,26 @@ function Session({ init, onQuit, onDone }) {
   const recRef = useRef(false);
   recRef.current = recording;
   const player = usePlayer(script);
-  const [line, setLine] = useState(0);
+  const [line, setLine] = useState(init.line || 0);
+  const { sayMore } = useSettings();
+  // 쉐도잉은 정해진 7분이 아니라, 남은 문장을 모두 세 번씩 할 수 있는 시간을 준다.
+  const pace = useRef(1);
+  const need = (from) => shadowTime(player.lines, { from, more: sayMore, pace: pace.current });
+  const needRef = useRef(need);
+  needRef.current = need;
+  const total = (n) => (n === 1 ? need(0) : STEPS[n].min * 60);
   const [rounds, setRounds] = useState(0);
   useWakeLock(true);
 
   const tick = Math.ceil(timer.left / 5);
-  useEffect(() => { store({ ...st, left: timer.left }); }, [st, tick, timer.running]);
+  useEffect(() => { store({ ...st, left: timer.left, line }); }, [st, tick, timer.running, line]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (st.step !== 1 || rounds === 9) return;
+    setOver(false);
+    if (timer.running) timer.start(need(line)); else timer.reset(need(line));
+  }, [sayMore]);
 
   const play = async (f) => {
     setErr('');
@@ -92,7 +108,7 @@ function Session({ init, onQuit, onDone }) {
     if (n > st.step) touchDay({ steps: { [`s${st.step + 1}`]: true } });
     const lefts = { ...st.lefts, [st.step]: timer.left };
     setSt({ ...st, step: n, lefts }); setOver(false); setErr(''); setQuit(false); setHint({ en: false, ko: false });
-    timer.start(lefts[n] > 60 ? lefts[n] : STEPS[n].min * 60);
+    timer.start(n === 1 ? need(rounds === 9 ? 0 : line) : lefts[n] > 60 ? lefts[n] : STEPS[n].min * 60);
     window.scrollTo(0, 0);
   };
   // 한 칸 뒤로: 4단계 안에서는 재녹음 → 교정 → 첫 녹음, 그다음은 이전 단계. 1단계에서는 그만둘지 묻는다.
@@ -117,7 +133,12 @@ function Session({ init, onQuit, onDone }) {
     setSt({ ...st, reps: st.reps - 1, log: st.log.slice(0, -1) });
     setCur(id);
   };
-  const shadow = (from) => play(async () => { setRounds(0); setLine(from); if (await player.shadow({ from, onLine: setLine })) setRounds(9); });
+  const shadow = (from) => play(async () => { 
+    setRounds(0); setLine(from); setOver(false);
+    // 문장을 시작할 때마다 남은 문장에 필요한 시간으로 맞춘다. 그래서 중간에 시간이 끝나지 않는다.
+    const onLine = (i) => { setLine(i); timer.start(needRef.current(i)); };
+    if (await player.shadow({ from, onLine, onPace: (p) => { pace.current = pace.current * 0.7 + Math.min(2, Math.max(0.6, p)) * 0.3; } })) setRounds(9);
+  });
   const move = (d) => { const n = Math.min(player.lines.length - 1, Math.max(0, line + d)); if (player.busy) shadow(n); else { setRounds(0); setLine(n); } };
   const finish = () => {
     const counted = taken.rec1 || taken.rec2;
@@ -132,7 +153,7 @@ function Session({ init, onQuit, onDone }) {
 
   const top = (
     <section className="rounded-2xl bg-board p-4 text-white shadow-lg md:shadow-none" aria-label="루틴 타이머">
-      <div className="mb-3 flex gap-1.5" aria-hidden="true">{STEPS.map((s, i) => <span key={s.t} className="h-1.5 overflow-hidden rounded-full bg-white/25" style={{ flex: s.min }}><span className="block h-full bg-chalk" style={{ width: i < st.step ? '100%' : i === st.step ? `${100 - (timer.left / (s.min * 60)) * 100}%` : 0 }} /></span>)}</div>
+      <div className="mb-3 flex gap-1.5" aria-hidden="true">{STEPS.map((s, i) => <span key={s.t} className="h-1.5 overflow-hidden rounded-full bg-white/25" style={{ flex: s.min }}><span className="block h-full bg-chalk" style={{ width: i < st.step ? '100%' : i === st.step ? `${100 - Math.min(1, timer.left / total(i)) * 100}%` : 0 }} /></span>)}</div>
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0"><p className="font-bold leading-tight">{st.step + 1}단계 {step.t}</p><p className={`text-3xl font-bold tabular-nums ${over ? 'text-chalk' : ''}`} role="timer">{mmss(timer.left)}</p></div>
       </div>
@@ -145,7 +166,8 @@ function Session({ init, onQuit, onDone }) {
         ].filter(Boolean).map(([n, t, f, off]) => <button key={t} type="button" disabled={off} onClick={f} className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white/10 text-xs active:bg-white/20 disabled:opacity-40"><Icon n={n} className="size-5" />{t}</button>)}
       </div>
       {quit && <div className="mt-3 text-sm"><p className="mb-2">오늘 루틴을 그만둘까요? 연습 횟수는 남아요.</p><div className="flex gap-2"><Btn className="flex-1" onClick={() => setQuit(false)}>계속하기</Btn><Btn v="chalk" className="flex-1" onClick={onQuit}>루틴 끝내기</Btn></div></div>}
-      {over && st.step < 3 && <Btn v="chalk" className="mt-3 w-full" onClick={() => go(st.step + 1)}>시간 끝! 다음 단계로</Btn>}
+      {over && st.step === 1 && rounds !== 9 && <p className="mt-3 text-sm leading-relaxed">시간이 지났지만 괜찮아요. {player.lines.length - line}문장이 남았어요. 이어서 끝까지 하세요.</p>}
+      {over && st.step < 3 && (st.step !== 1 || rounds === 9) && <Btn v="chalk" className="mt-3 w-full" onClick={() => go(st.step + 1)}>시간 끝! 다음 단계로</Btn>}
     </section>
   );
   const title = <p className="font-bold">유형 {script.no}. {script.title}</p>;
@@ -162,9 +184,16 @@ function Session({ init, onQuit, onDone }) {
   if (st.step === 1) {
     const ph = player.phase;
     const last = line >= player.lines.length - 1 && !player.busy && rounds === 9;
-    return <Practice dock top={top} left={<>{title}<ScriptView script={script} activeLine={player.busy ? player.active : (player.lines[line]?.line ?? -1)} onLine={(l) => { player.stop(); setLine(player.lines.findIndex((x) => x.line === l.line)); }} /></>}
+    return <Practice dock top={top} left={<>{title}
+      <Card className="space-y-2">
+        <p className="font-bold">따라 말할 시간</p>
+        <div className="grid grid-cols-3 gap-1" role="group" aria-label="따라 말할 시간">{MORE.map(([v, t]) => <button key={v} type="button" aria-pressed={v === sayMore} onClick={() => put('meta', 'settings', { sayMore: v })} className={`min-h-11 rounded-lg text-sm font-semibold ${v === sayMore ? 'bg-board text-white' : 'bg-board-soft text-board'}`}>{t}</button>)}</div>
+        <p className="text-sm leading-relaxed text-sub">{player.lines.length}문장을 세 번씩 하는 데 약 {Math.ceil(need(0) / 60)}분 걸려요.</p>
+      </Card>
+      <ScriptView script={script} activeLine={player.busy ? player.active : (player.lines[line]?.line ?? -1)} onLine={(l) => { player.stop(); setLine(player.lines.findIndex((x) => x.line === l.line)); }} /></>}
       right={<Card className="shadow-lg md:shadow-none">
         <p className="mb-2 text-center font-semibold" role="status">{ph ? (ph.say ? `따라 말하세요 (${ph.rep}/${ph.reps})` : `듣기 ${ph.rate.toFixed(1)}x (${ph.rep}/${ph.reps})`) : last ? '끝까지 따라 읽었어요' : `${line + 1}/${player.lines.length}번째 문장부터`}</p>
+        {ph?.say && <div className="mb-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true"><div key={`${line}-${ph.rep}`} className="h-full origin-left rounded-full bg-chalk" style={{ animation: `drain ${ph.sec}s linear forwards` }} /></div>}
         <div className="flex items-center gap-1">
           <IconBtn n="prev" label="이전 문장" disabled={line === 0} onClick={() => move(-1)} />
           <Btn big v={last ? 'soft' : 'primary'} icon={player.busy ? 'stop' : 'play'} className="flex-1" onClick={() => (player.busy ? player.stop() : shadow(last ? 0 : line))}>{player.busy ? '멈추기' : last ? '처음부터 다시' : '쉐도잉 시작'}</Btn>
