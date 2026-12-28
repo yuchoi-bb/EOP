@@ -57,6 +57,12 @@ async function bundled(text, kind) {
   return blob;
 }
 
+// 앱에 든 음성을 {id, blob}로 준다. 구절을 잘라 쓰는 되감기 암기용
+export async function appVoice(text) {
+  const blob = await bundled(text, 'script');
+  return blob && { id: appId(text, 'script'), blob };
+}
+
 export async function isCached(text, kind = 'script') {
   if (!hasKey()) return !!(await idb.get('tts', `app${voices.v}:${appId(text, kind)}`).catch(() => null));
   const v = await idb.get('tts', await keyOf(spec(text, kind))).catch(() => null);

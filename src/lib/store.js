@@ -144,6 +144,7 @@ export function mergeOps(local, remote) {
   for (const [id, e] of Object.entries(local.evaluations)) ops.push(['evaluations', id, e]);
   for (const [id, w] of Object.entries(local.weakWords)) ops.push(['weakWords', id, { ...w, count: inc(w.count || 0), drills: inc(w.drills || 0) }]);
   if (local.meta.flash) ops.push(['meta', 'flash', local.meta.flash]);
+  if (local.meta.memo) ops.push(['meta', 'memo', local.meta.memo]);
   const ls = local.meta.info?.startedAt;
   if (ls && ls < (remote.meta.info?.startedAt || '9')) ops.push(['meta', 'info', { startedAt: ls }]);
   return ops;

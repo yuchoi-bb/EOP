@@ -17,10 +17,10 @@ export default function Scripts({ bus, onBus, onOpen, onRoutine }) {
   const [id, setId] = useState(null);
   const [adding, setAdding] = useState(null);
   const list = sortScripts(scripts);
-  if (id && scripts[id]) return <Detail key={id} bus={bus} onBus={onBus} script={scripts[id]} onBack={() => setId(null)} onRoutine={onRoutine} />;
+  if (id && scripts[id]) return <Detail key={id} bus={bus} onBus={onBus} script={scripts[id]} onOpen={onOpen} onBack={() => setId(null)} onRoutine={onRoutine} />;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2"><Btn icon="ear" onClick={() => onOpen('audio')}>연속 듣기</Btn><Btn onClick={() => onOpen('import')}>구글 문서 가져오기</Btn><Btn icon="plus" onClick={() => setAdding(newScript())}>유형 추가</Btn></div>
+      <div className="flex flex-wrap gap-2"><Btn v="chalk" icon="replay" onClick={() => onOpen('tape')}>되감기 암기</Btn><Btn icon="ear" onClick={() => onOpen('audio')}>연속 듣기</Btn><Btn onClick={() => onOpen('import')}>구글 문서 가져오기</Btn><Btn icon="plus" onClick={() => setAdding(newScript())}>유형 추가</Btn></div>
       {!list.length && <Note tone="info">스크립트가 없어요. 유형을 추가하거나 구글 문서에서 가져오세요.</Note>}
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {list.map((s) => {
@@ -40,7 +40,7 @@ export default function Scripts({ bus, onBus, onOpen, onRoutine }) {
   );
 }
 
-function Detail({ bus, onBus, script, onBack, onRoutine }) {
+function Detail({ onOpen, bus, onBus, script, onBack, onRoutine }) {
   const { progress } = useData();
   const p = progress[script.id] || {};
   const [stage, setStage] = useState(1);
@@ -87,6 +87,7 @@ function Detail({ bus, onBus, script, onBack, onRoutine }) {
         <div className="min-w-0 flex-1 pt-1"><h2 className="text-lg font-bold leading-snug">유형 {script.no}. {script.title}</h2><p className="text-sm text-sub">{p.count || 0}/{GOAL}회{p.bestScore != null && ` · 최고 ${p.bestScore}점`}</p></div>
         <IconBtn n="edit" label="스크립트 편집" onClick={() => setEdit(true)} /><IconBtn n="timer" label={bus ? '무음 훈련' : '이 유형으로 25분 루틴'} onClick={() => onRoutine([script.id])} />
       </header>
+      <Btn v="chalk" icon="replay" className="w-full" disabled={rec} onClick={() => { player.stop(); onOpen({ tape: script.id }); }}>되감기 암기로 입에 붙이기</Btn>
       <Seg label="훈련 단계" value={stage} onChange={(n) => !rec && change(n)} options={[[1, '1 듣기'], [2, '2 빈칸'], [3, '3 키워드'], [4, '4 블라인드']]} />
       {err && <Note tone="bad">{err}</Note>}
       <Practice {...body} />

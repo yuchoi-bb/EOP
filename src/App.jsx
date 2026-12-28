@@ -9,6 +9,7 @@ import WeakDrill from './components/WeakDrill';
 import Audiobook from './components/Audiobook';
 import MockExam from './components/MockExam';
 import Home from './tabs/Home';
+import Tape from './components/Tape';
 import Routine, { loadRoutine } from './tabs/Routine';
 import Scripts from './tabs/Scripts';
 import Plan from './tabs/Plan';
@@ -95,6 +96,7 @@ export default function App() {
       {open === 'settings' && <Settings onClose={() => setOpen(null)} onImport={() => setTimeout(() => setOpen('import'), 0)} />}
       {open === 'import' && <DocsImport onClose={() => setOpen(null)} />}
       {open === 'weak' && <WeakDrill onClose={() => setOpen(null)} />}
+      {(open === 'tape' || open?.tape) && <Tape scriptId={open.tape} onClose={() => setOpen(null)} />}
       {open === 'audio' && <Audiobook onClose={() => setOpen(null)} />}
       {open === 'mock' && <MockExam onClose={() => setOpen(null)} />}
     </div>

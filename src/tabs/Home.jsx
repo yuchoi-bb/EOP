@@ -63,6 +63,7 @@ export default function Home({ bus, onRoutine, onOpen, saved }) {
           {err && <Note tone="bad" className="mt-3">{err}</Note>}
           {!hasKey() && <p className="mt-3 text-sm leading-relaxed text-sub">지금은 기록 숫자로만 진단해요. <button type="button" className="min-h-8 font-semibold text-board underline" onClick={() => onOpen('settings')}>Gemini API Key를 넣으면</button> AI 선생님이 직접 봐 드려요.</p>}
         </Card>
+        <button type="button" onClick={() => onOpen('tape')} className="flex w-full items-center gap-4 rounded-2xl bg-chalk-soft p-4 text-left active:bg-chalk"><Icon n="replay" className="size-8 shrink-0 text-board" /><span><b className="text-lg">되감기 암기</b><span className="block text-sm leading-relaxed text-sub">짧은 구절을 계속 돌려 입에 붙여요. 외우기가 안 될 때 먼저 하세요.</span></span></button>
         <div className="grid grid-cols-3 gap-2">
           {[['audio', 'ear', '연속 듣기'], ['weak', 'edit', '취약 단어'], bus ? ['mock', 'timer', '무음 훈련'] : ['mock', 'mic', '모의고사']].map(([k, ic, t]) => <button key={k} type="button" onClick={() => onOpen(k)} className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-white font-semibold active:bg-board-soft"><Icon n={ic} className="size-6 text-board-mid" />{t}</button>)}
         </div>
