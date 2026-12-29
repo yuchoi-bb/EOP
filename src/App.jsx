@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Btn, Icon, IconBtn, Note, Spinner } from './components/ui';
 import Settings, { Account } from './components/Settings';
+import { versionText } from './components/Version';
 import ApkUpdate from './components/ApkUpdate';
 import InstallCard from './components/InstallCard';
 import DocsImport from './components/DocsImport';
@@ -19,7 +20,7 @@ import { setState, useStore } from './lib/store';
 import { cloudConfigured } from './lib/cloud';
 import { setDevice, useDevice } from './lib/device';
 import { onTtsSource, ttsInfo } from './lib/tts';
-import { watchWebUpdate } from './lib/update';
+import { forceUpdate, watchStuck, watchWebUpdate } from './lib/update';
 import { hasKey } from './lib/gemini';
 
 const TABS = [['home', 'home', '오늘'], ['routine', 'timer', '25분 루틴'], ['scripts', 'book', '스크립트'], ['plan', 'cal', '플랜']];
@@ -35,6 +36,9 @@ export default function App() {
   const { needRefresh: [need, setNeed], updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_, reg) => watchWebUpdate(reg) });
   // 잃을 작업이 없는 '오늘' 화면에서만 새 버전으로 스스로 바꾼다. 다른 화면에서는 안내만 한다.
   useEffect(() => { if (need && tab === 'home' && !open && !recordingNow()) updateServiceWorker(true); }, [need, tab, open]);
+  const [stuck, setStuck] = useState('');
+  useEffect(() => watchStuck(setStuck), []);
+  useEffect(() => { if (stuck && tab === 'home' && !open && !recordingNow()) { localStorage.setItem('opic-forced', stuck); forceUpdate(); } }, [stuck, tab, open]);
   useEffect(() => { document.documentElement.classList.toggle('large', !!dev.large); }, [dev.large]);
   useEffect(() => { const f = () => setOnline(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
   // Gemini 음성이 실패해 기기 음성으로 바뀌면 이유를 한 번 알려 준다
@@ -68,7 +72,7 @@ export default function App() {
       </nav>
       <div className="safe-t mx-auto max-w-6xl px-4 pb-28 md:px-6 md:pb-8">
         <header className="flex min-h-16 items-center justify-between">
-          <h1 className="text-xl font-bold">{label(tab, TABS.find((t) => t[0] === tab)[2])}</h1>
+          <div><h1 className="text-xl font-bold">{label(tab, TABS.find((t) => t[0] === tab)[2])}</h1>{tab === 'home' && <p data-testid="version" className="text-xs tabular-nums text-sub">{versionText}</p>}</div>
           <div className="flex items-center">
             <button type="button" role="switch" aria-checked={bus} aria-label="버스 모드(무음)" onClick={toggleBus} className={`mr-1 min-h-11 whitespace-nowrap rounded-full border-2 px-3 text-sm font-bold ${bus ? 'border-chalk bg-chalk text-board-deep' : 'border-line bg-white text-sub'}`}>🚌 버스 모드<span className="hidden sm:inline">(무음)</span></button>
             <button type="button" aria-pressed={!!dev.large} aria-label="글자 크게 보기" onClick={() => setDevice({ large: !dev.large })} className={`min-h-11 min-w-11 rounded-xl font-bold ${dev.large ? 'bg-board-soft' : ''}`}><span className="text-sm">가</span><span className="text-lg">가</span></button>

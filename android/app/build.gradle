@@ -20,7 +20,7 @@ android {
         targetSdk 36
         versionCode ver.versionCode as int
         versionName ver.versionName
-        manifestPlaceholders = [appHost: appHost, appPath: appPath, apkVersion: ver.versionCode]
+        manifestPlaceholders = [appHost: appHost, appPath: appPath, apkVersion: ver.versionCode, apkName: ver.versionName]
         resValue 'string', 'app_url', "https://${appHost}${appPath}"
         resValue 'string', 'asset_statements', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${appHost}\\"}}]"""
     }

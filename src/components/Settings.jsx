@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, ConfirmBtn, Field, H, Modal, Note, Spinner, Toggle } from './ui';
 import { setDevice, useDevice } from '../lib/device';
 import { DEFAULTS, exportBackup, put, restoreBackup, useSettings, useStore, validateBackup } from '../lib/store';
+import Version from './Version';
 import { VoicePick } from './VoicePick';
 import { cloudConfigured, fb } from '../lib/cloud';
 import { testKey } from '../lib/gemini';
@@ -65,6 +66,7 @@ export default function Settings({ onClose, onImport }) {
   return (
     <Modal title="설정" onClose={onClose} footer={<Btn big v="primary" className="flex-1" onClick={save}>저장하기</Btn>}>
       <div className="space-y-4">
+        <Card><H>버전</H><Version /></Card>
         <Card><H>계정</H><Account /></Card>
         <Card><VoicePick onChange={(v) => set(v)} /></Card>
         <Card className="space-y-4">
