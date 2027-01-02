@@ -68,7 +68,7 @@ export default function Tape({ onClose, scriptId }) {
               await quiet(0.4, signal);
             } else {
               setSay(0);
-              const t = await playPhrase(raw, x.ph, x.from, x.to, { rate, signal });
+              const t = await playPhrase(raw, x.ph, x.from, x.to, { rate, signal, lead: x.lead });
               if (way === 'after') { setSay(t * 1.15 + 0.3); await quiet(t * 1.15 + 0.3, signal); } else await quiet(0.12, signal);
             }
           }
@@ -101,7 +101,10 @@ export default function Tape({ onClose, scriptId }) {
         <div className="flex items-center justify-between text-sm"><span className="text-white/80">{s.i + 1}/{lines.length}번째 문장</span><b className="text-chalk">{s.kind}{s.chain ? ` ${s.chain}/${s.of}` : ` ${Math.min(rep, s.reps)}/${s.reps}`}</b></div>
         <p lang="en" data-testid="tape-text" className="my-4 min-h-28 font-serif text-2xl leading-relaxed">{s.ph.map((t, k) => {
           const on = k >= s.from && k <= s.to;
-          return <span key={k}><span className={on ? 'rounded-md bg-white/15 box-decoration-clone px-1 font-bold' : 'opacity-40'}>{show === 'full' ? t : show === 'hint' ? hint(t) : '─'.repeat(Math.max(3, Math.round(t.length / 3)))}</span>{' '}</span>;
+          const look = (x) => (show === 'full' ? x : show === 'hint' ? hint(x) : '─'.repeat(Math.max(3, Math.round(x.length / 3))));
+          const ws = t.split(' ');
+          const n = k === s.from - 1 ? s.lead || 0 : 0; // 다음 구절이 물고 들어가는 끝 단어
+          return <span key={k}>{ws.length > n && <span className={on ? 'rounded-md bg-white/15 box-decoration-clone px-1 font-bold' : 'opacity-40'}>{look(ws.slice(0, ws.length - n).join(' '))}</span>}{' '}{n > 0 && <span className="font-bold text-chalk underline decoration-2 underline-offset-4">{look(ws.slice(-n).join(' '))}{' '}</span>}</span>;
         })}</p>
         <div className="mb-3 min-h-9" role="status">
           <p className="mb-2 text-sm font-semibold">{done ? '끝까지 한 바퀴 돌았어요' : !busy ? '재생을 누르면 저절로 돌아가요' : say ? (s.recall ? '먼저 말해 보세요' : '따라 말하세요') : s.recall ? '들으며 확인하세요' : opt.way === 'with' ? '같이 말하세요' : '들으세요'}</p>

@@ -8,7 +8,7 @@ out = {}
 def find(id, ph, prompt):
     pcm = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{D}/{id}.mp3', '-f', 'f32le', '-ar', '16000', '-ac', '1', '-'], capture_output=True, check=True).stdout, np.float32)
     dur = len(pcm) / 16000
-    seg, _ = m.transcribe(pcm, language='en', beam_size=1, word_timestamps=True, condition_on_previous_text=False, initial_prompt=prompt)
+    seg, _ = m.transcribe(pcm, language='en', beam_size=1, temperature=0, word_timestamps=True, condition_on_previous_text=False, initial_prompt=prompt)
     st, en, txt = [], [], ''
     for w in (w for s in seg for w in s.words):
         c = norm(w.word); txt += c
@@ -29,7 +29,7 @@ def find(id, ph, prompt):
         # 가장 조용한 구간의 가운데에서 자른다
         q = np.flatnonzero(w <= w.min() * 1.3 + 1e-4); cuts.append(round((x + float(np.median(q))) / 200 + .01, 3))
     b = [0, *cuts, dur]
-    return cuts if ok and all(b[j + 1] - b[j] > .25 for j in range(len(b) - 1)) else None
+    return cuts if ok and all(b[j + 1] - b[j] > .08 for j in range(len(b) - 1)) else None
 
 only = sys.argv[5].split(',') if len(sys.argv) > 5 else None
 for i, (id, ph) in enumerate(sorted(json.load(open(V + '/ph.json')).items())):
